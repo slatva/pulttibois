@@ -46,7 +46,7 @@ h1{margin:0 0 16px;font-weight:900;font-size:clamp(36px,12.2vw,76px);line-height
 /* Now playing: small level bars after the title. A script moves them with the loudness of the song; they rest when paused and blink while it loads. */
 .eq{display:none;width:19px;height:18px;margin-left:10px;gap:2px;align-items:flex-end;vertical-align:-1px}.live .eq{display:inline-flex}
 .eq i{flex:1;height:100%;background:currentColor;transform:scaleY(.18);transform-origin:bottom}
-.run .eq i{transition:transform .12s linear}
+.run .eq i{transition:transform .075s linear}
 .load .eq{animation:busy .7s ease-in-out infinite alternate}
 .open{flex:none;width:56px;border-left:1px solid var(--stroke);display:grid;place-items:center}.open[aria-expanded=true] svg{transform:rotate(180deg)}
 .more{padding:12px 16px 8px 80px;border-top:1px solid var(--stroke)}
@@ -90,7 +90,27 @@ const ico=d=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>
 const PLAY=ico("M7 4v16l13-8z"),PAUSE=ico("M6 4h4v16H6zM14 4h4v16h-4z");
 $("prev").innerHTML=ico("M6 5h3v14H6zM20 5v14L9 12z");$("next").innerHTML=ico("M15 5h3v14h-3zM4 5v14l11-7z");
 $("sheet").href=`https://docs.google.com/spreadsheets/d/${sheetId}/edit`;
-const au=$("au"),NAMES={demo:"Demo",latest:"Latest take"};
+// Chrome on computers stuttered with its normal player, so there the whole song is unpacked into memory and played from that.
+// Phones and other browsers keep the normal player: it is lighter and lets songs continue on the lock screen.
+const viaMemory=!!navigator.userAgentData?.brands?.some(b=>b.brand==="Chromium")&&!navigator.userAgentData.mobile;
+class MemoryPlayer extends EventTarget{
+  paused=true;loop=false;#ctx=null;#song=null;#node=null;#from=0;#since=0;#turn=0;#tick=0;
+  #say(t){this.dispatchEvent(new Event(t))}
+  wake(){this.#ctx||=new AudioContext({latencyHint:.25});if(this.#ctx.state!=="running")this.#ctx.resume().catch(()=>{})}
+  async load(blob){const turn=++this.#turn;this.pause();this.#song=null;this.#from=0;
+    const song=await this.#ctx.decodeAudioData(await blob.arrayBuffer());if(turn!==this.#turn)return;this.#song=song;this.#say("loadedmetadata")}
+  get duration(){return this.#song?this.#song.duration:NaN}
+  get currentTime(){return this.paused?this.#from:Math.min(this.duration,this.#from+this.#ctx.currentTime-this.#since)}
+  set currentTime(t){const on=!this.paused;if(on)this.#halt();this.#from=Math.max(0,Math.min(t,this.duration||0));if(on)this.#run();this.#say("timeupdate")}
+  #halt(){this.#from=this.currentTime;this.#node.onended=null;this.#node.stop();this.#node=null}
+  #run(){const n=this.#node=this.#ctx.createBufferSource();n.buffer=this.#song;n.connect(this.#ctx.destination);
+    n.onended=()=>{this.#node=null;this.paused=true;this.#from=0;clearInterval(this.#tick);this.#say("pause");this.#say("ended")};
+    this.#since=this.#ctx.currentTime;n.start(0,this.#from)}
+  async play(){if(!this.#song||!this.paused)return;this.wake();if(this.#from>=this.duration-.05)this.#from=0;
+    this.#run();this.paused=false;this.#tick=setInterval(()=>this.#say("timeupdate"),250);this.#say("play")}
+  pause(){if(this.paused)return;this.#halt();this.paused=true;clearInterval(this.#tick);this.#say("pause")}
+}
+const au=viaMemory?new MemoryPlayer:$("au"),NAMES={demo:"Demo",latest:"Latest take"};
 let songs=[],filter="all",cur=null,ver="demo",drag=false,last="",openIds=new Set();
 const say=t=>{$("msg").textContent=t;$("msg").hidden=!t};
 
@@ -182,11 +202,11 @@ const time=t=>isFinite(t)?Math.floor(t/60)+":"+String(Math.floor(t%60)).padStart
 /* ---- The small bars next to the playing song follow its loudness. Slower when the phone asks for reduced motion. ---- */
 const calm=matchMedia("(prefers-reduced-motion:reduce)");let beat=0,skip=0;
 function bounce(){
-  if(document.hidden||calm.matches&&skip++%4)return;
+  if(document.hidden||calm.matches&&skip++%2)return;
   const v=peaks&&au.duration?peaks[Math.min(peaks.length-1,Math.floor(au.currentTime/au.duration*peaks.length))]/99:.7;
   document.querySelectorAll(".run .eq i").forEach(e=>{e.style.transform=`scaleY(${(.18+(.45+.37*v)*Math.random()).toFixed(2)})`})}
 function bars(on){
-  if(on&&!beat){beat=setInterval(bounce,120);bounce()}
+  if(on&&!beat){beat=setInterval(bounce,75);bounce()}
   else if(!on&&beat){clearInterval(beat);beat=0}
   document.querySelectorAll("li:not(.run) .eq i[style]").forEach(e=>e.removeAttribute("style"))}
 /* ---- Waveform: worked out from the recording the first time it plays. Only the 200 bar heights are remembered. ---- */
@@ -223,19 +243,12 @@ function load(s,v){
   peaks=id?saved(id):null;$("seek").value=0;$("cur").textContent=$("dur").textContent="0:00";label();paint();draw();return!!id}
 function stop(){job?.abort();job=null;au.pause();if(!ready)$("cur").textContent="0:00";paint()}
 const go=()=>au.play().catch(e=>{if(e.name==="NotAllowedError")say("Ready. Tap play again.");else if(e.name!=="AbortError")say("This phone or browser can't play that file.")});
-// Chrome on computers stuttered when it played the sound directly, so there it goes through Web Audio with a larger buffer.
-// Phones keep the plain player: it is what lets songs continue on the lock screen.
-const viaMixer=!!navigator.userAgentData?.brands?.some(b=>b.brand==="Chromium")&&!navigator.userAgentData.mobile;let mixer=null;
-function route(){
-  if(!viaMixer)return;
-  if(!mixer){mixer=new AudioContext({latencyHint:.25});mixer.createMediaElementSource(au).connect(mixer.destination)}
-  if(mixer.state!=="running")mixer.resume().catch(()=>{})}
 async function start(){
-  const id=cur?.[ver];if(!id)return;say("");route();
+  const id=cur?.[ver];if(!id)return;say("");if(viaMemory)au.wake();
   if(ready===id)return go();
   let b=kept.get(id);
   if(!b){
-    const me=job=new AbortController();au.loop=true;au.src=HUSH;au.play().catch(()=>{});$("cur").textContent="Loading";paint();
+    const me=job=new AbortController();if(!viaMemory){au.loop=true;au.src=HUSH;au.play().catch(()=>{})}$("cur").textContent="Loading";paint();
     try{const f=await getFile(id,me.signal);if(f.name&&names[id]!==f.name){names[id]=f.name;try{localStorage.setItem("names",JSON.stringify(names))}catch{}}b=new Blob([f.bytes],{type:/^audio\//.test(f.type)&&!/m4a/.test(f.type)?f.type:"audio/mp4"})}
     catch(e){if(job!==me)return;stop();say(e instanceof TypeError||e instanceof SyntaxError?"That recording could not be loaded. Check your connection and try again.":e.message);return}
     // Work out the waveform before the song starts: doing it during playback can make the sound stutter.
@@ -243,8 +256,12 @@ async function start(){
     if(job!==me)return;job=null}
   else wave(id,b);
   kept.delete(id);kept.set(id,b);while(kept.size>KEEP)kept.delete(kept.keys().next().value);
-  if(objUrl)URL.revokeObjectURL(objUrl);objUrl=URL.createObjectURL(b);
-  label();ready=id;au.loop=false;au.src=objUrl;$("cur").textContent="0:00";paint();await go()}
+  if(viaMemory){
+    const me=job=new AbortController();$("cur").textContent="Loading";paint();
+    try{await au.load(b)}catch{if(job===me){stop();say("Chrome can't play that file.")}return}
+    if(job!==me)return;job=null
+  }else{if(objUrl)URL.revokeObjectURL(objUrl);objUrl=URL.createObjectURL(b)}
+  label();ready=id;if(viaMemory)$("dur").textContent=time(au.duration);else{au.loop=false;au.src=objUrl}$("cur").textContent="0:00";paint();await go()}
 const toggle=()=>playing()?stop():start();
 function step(d){const l=shown().filter(s=>s.demo||s.latest);if(!l.length)return;const i=l.findIndex(s=>s.id===cur?.id);if(load(l[i<0?0:(i+d+l.length)%l.length]))start()}
 
