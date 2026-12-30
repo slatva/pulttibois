@@ -34,10 +34,8 @@ h1{margin:0 0 16px;font-weight:900;font-size:clamp(36px,12.2vw,76px);line-height
 </style>
 <header><div class="wrap pad"><a id="sheet" target="_blank" rel="noopener" aria-label="Open the Google Sheet"><svg class="st" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg></a><h1>Pulttibois biisit</h1><div id="filters" role="group" aria-label="Filter by status"></div><p id="msg" role="status" hidden></p></div></header>
 <style>
-#list{list-style:none;margin-block:16px 0;padding:0 8px;display:grid;gap:8px}
+#list{list-style:none;margin-block:16px 0;padding:0;display:grid;gap:8px}
 #list li{background:var(--surface-container)}
-/* The song in the player: a grey frame around the card, the same in light and dark. */
-#list li.on{outline:4px solid #a6a6a6;border-radius:4px;overflow:hidden}
 .row{display:flex;align-items:stretch}
 /* The status is a flat block of colour behind the play button. */
 .go{width:64px;flex:none;display:grid;place-items:center;background:var(--c,transparent);border-right:1px solid var(--c,var(--stroke))}
@@ -45,6 +43,13 @@ h1{margin:0 0 16px;font-weight:900;font-size:clamp(36px,12.2vw,76px);line-height
 .name{flex:1;text-align:start;padding:12px 0 12px 16px;min-height:72px;display:flex;align-items:center;gap:12px}
 .name>span{flex:1}.name b{display:block;font-size:24px;line-height:1.2;font-weight:700;letter-spacing:-.03em;overflow-wrap:anywhere}
 .name small{display:block;margin-top:4px;font-size:16px;line-height:1.4;letter-spacing:-.02em;color:var(--text-secondary)}
+/* Now playing: small level bars after the title. They move while the song plays, rest when paused and blink while it loads. */
+.eq{display:none;width:19px;height:18px;margin-left:10px;gap:2px;align-items:flex-end;vertical-align:-1px}.live .eq{display:inline-flex}
+.eq i{flex:1;height:100%;background:currentColor;transform:scaleY(.18);transform-origin:bottom}
+.run .eq i{animation:eq .9s ease-in-out infinite alternate}.run .eq i:nth-child(1){animation-delay:-.2s}.run .eq i:nth-child(2){animation-duration:.65s;animation-delay:-.5s}.run .eq i:nth-child(3){animation-duration:.8s;animation-delay:-.75s}.run .eq i:nth-child(4){animation-duration:.55s;animation-delay:-.3s}
+@keyframes eq{0%{transform:scaleY(.2)}35%{transform:scaleY(.75)}60%{transform:scaleY(.4)}100%{transform:scaleY(1)}}
+.load .eq{animation:busy .7s ease-in-out infinite alternate}
+@media(prefers-reduced-motion:reduce){.run .eq i{transform:scaleY(.55)}.run .eq i:nth-child(even){transform:scaleY(1)}}
 .open{flex:none;width:56px;border-left:1px solid var(--stroke);display:grid;place-items:center}.open[aria-expanded=true] svg{transform:rotate(180deg)}
 .more{padding:12px 16px 8px 80px;border-top:1px solid var(--stroke)}
 .lyr{white-space:pre-wrap;overflow-wrap:anywhere}
@@ -112,7 +117,7 @@ function show(list){
   list=[...list].sort((a,b)=>COLORS.indexOf(a.status)-COLORS.indexOf(b.status));
   const j=JSON.stringify(list);if(j===last)return;last=j;songs=list;
   $("list").innerHTML=songs.map(s=>{const o=openIds.has(s.id);return`<li id="${s.id}"><div class="row"><button class="go" data-go="${s.id}"><span></span></button>
-<div class="name"><span><b>${esc(s.label)}</b>${s.name&&s.work?`<small>${esc(s.work)}</small>`:""}</span></div><button class="open" aria-expanded="${o}" aria-label="Lyrics for ${esc(s.label)}" data-open="${s.id}">${`<svg class="st" viewBox="0 0 24 24" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>`}</button></div>
+<div class="name"><span><b>${esc(s.label)}<span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span></b>${s.name&&s.work?`<small>${esc(s.work)}</small>`:""}</span></div><button class="open" aria-expanded="${o}" aria-label="Lyrics for ${esc(s.label)}" data-open="${s.id}">${`<svg class="st" viewBox="0 0 24 24" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>`}</button></div>
 <div class="more" ${o?"":"hidden"}><div class="lyr"></div>${/^https:\/\//.test(s.lyrics)?`<a class="pdf" href="${esc(s.lyrics)}" target="_blank" rel="noopener">Open lyrics in Drive<svg class="st" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg></a>`:""}</div></li>`}).join("");
   songs.filter(s=>openIds.has(s.id)).forEach(lyrics);
   // Keep the current recording going even if rows moved or were edited.
@@ -122,7 +127,7 @@ function show(list){
 const shown=()=>songs.filter(s=>filter==="all"||s.status===filter);
 function paint(){
   for(const s of songs){const li=$(s.id),on=s.id===cur?.id,p=on&&playing(),g=li.querySelector(".go");
-    li.className=s.status+(on?" on":"");li.hidden=filter!=="all"&&s.status!==filter;
+    li.className=s.status+(!on?"":job?" on live load":ready?" on live"+(au.paused?"":" run"):" on");li.hidden=filter!=="all"&&s.status!==filter;
     g.disabled=!s.demo&&!s.latest;g.firstChild.innerHTML=p?PAUSE:PLAY;g.setAttribute("aria-label",(p?"Pause ":"Play ")+s.label)}
   for(const b of $("filters").children){const f=b.dataset.f;b.setAttribute("aria-pressed",f===filter);
     b.lastChild.textContent=f==="all"?"All "+songs.length:songs.filter(s=>s.status===f).length}
