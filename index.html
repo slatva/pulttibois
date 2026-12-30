@@ -36,12 +36,14 @@ h1{margin:0 0 16px;font-weight:900;font-size:clamp(36px,12.2vw,76px);line-height
 <style>
 #list{list-style:none;margin-block:16px 0;padding:0;display:grid;gap:8px}
 #list li{background:var(--surface-container)}
+/* The song in the player: one blue that reads on both light and dark. */
+#list li.on{outline:4px solid #2f7bff;outline-offset:-4px}
 .row{display:flex;align-items:stretch}
 /* The status is a flat block of colour behind the play button. */
 .go{width:64px;flex:none;display:grid;place-items:center;background:var(--c,transparent);border-right:1px solid var(--c,var(--stroke))}
 .red .go,.yellow .go,.green .go{color:#1a1a1a}
 .name{flex:1;text-align:start;padding:12px 0 12px 16px;min-height:72px;display:flex;align-items:center;gap:12px}
-.name>span{flex:1}.name b{display:block;font-size:24px;line-height:1.2;font-weight:700;letter-spacing:-.03em;overflow-wrap:anywhere}.on .name b{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px}
+.name>span{flex:1}.name b{display:block;font-size:24px;line-height:1.2;font-weight:700;letter-spacing:-.03em;overflow-wrap:anywhere}
 .name small{display:block;margin-top:4px;font-size:16px;line-height:1.4;letter-spacing:-.02em;color:var(--text-secondary)}
 .open{flex:none;width:56px;display:grid;place-items:center}.open[aria-expanded=true] svg{transform:rotate(180deg)}
 .more{padding:12px 16px 8px 80px;border-top:1px solid var(--stroke)}
@@ -71,7 +73,7 @@ h1{margin:0 0 16px;font-weight:900;font-size:clamp(36px,12.2vw,76px);line-height
 <script>
 {
 const {scriptUrl="",sheetId=""}=window.CONFIG||{};
-const COLORS=["red","yellow","green",""],CAP={red:"Red",yellow:"Yellow",green:"Green","":"Blank"};
+const COLORS=["green","yellow","red",""],CAP={red:"Red",yellow:"Yellow",green:"Green","":"Blank"};
 const $=i=>document.getElementById(i),esc=t=>String(t).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
 const ico=d=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
 const PLAY=ico("M7 4v16l13-8z"),PAUSE=ico("M6 4h4v16H6zM14 4h4v16h-4z");
@@ -106,6 +108,8 @@ async function read(){
   }catch(e){say((e instanceof TypeError||e instanceof SyntaxError?"The song list could not be updated.":e.message)+(songs.length?" Showing the last version loaded.":""))}}
 
 function show(list){
+  // Green first, then yellow, red and blank; the sheet's own order within each colour.
+  list=[...list].sort((a,b)=>COLORS.indexOf(a.status)-COLORS.indexOf(b.status));
   const j=JSON.stringify(list);if(j===last)return;last=j;songs=list;
   $("list").innerHTML=songs.map(s=>{const o=openIds.has(s.id);return`<li id="${s.id}"><div class="row"><button class="go" data-go="${s.id}"><span></span></button>
 <button class="name" data-pick="${s.id}"><span><b>${esc(s.label)}</b>${s.name&&s.work?`<small>${esc(s.work)}</small>`:""}</span></button><button class="open" aria-expanded="${o}" aria-label="Lyrics for ${esc(s.label)}" data-open="${s.id}">${`<svg class="st" viewBox="0 0 24 24" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>`}</button></div>
