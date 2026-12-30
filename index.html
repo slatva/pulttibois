@@ -3,60 +3,65 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Pulttibois biisit</title>
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#35208a">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme:light)"><meta name="theme-color" content="#242424" media="(prefers-color-scheme:dark)">
 <meta name="apple-mobile-web-app-title" content="Pulttibois biisit">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=Jost:wght@400;500;600;700;900&display=swap">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#d9cff5,#1a1033);--ink:light-dark(#1d1038,#f1ebff);--card:light-dark(#f4efff,#2b1e4d);--dock:light-dark(#35208a,#4a32ad);--dim:light-dark(#54467a,#b9abdf)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+/* Plain Retro tokens */
+:root{color-scheme:light;--surface:#ebebeb;--surface-container:#fff;--text-primary:#1a1a1a;--text-secondary:#666;--stroke:#ccc;--head:var(--surface-container);--on-head:var(--text-primary);--button-primary:var(--text-primary);--button-on-primary:var(--surface-container);--focus:var(--text-primary);
+--font:Jost,"Century Gothic",system-ui,sans-serif;--mono:"IBM Plex Mono",ui-monospace,monospace}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--surface:#121212;--surface-container:#242424;--text-primary:#f0f0f0;--text-secondary:#a8a8a8;--stroke:#6e6e6e;}}
+:root[data-theme=dark]{color-scheme:dark;--surface:#121212;--surface-container:#242424;--text-primary:#f0f0f0;--text-secondary:#a8a8a8;--stroke:#6e6e6e;}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 "Familjen Grotesk",system-ui,sans-serif;overflow-x:clip;padding-bottom:204px}
+body{margin:0;background:var(--surface) radial-gradient(circle,rgba(128,128,128,.2) 1px,transparent 1.1px) 0 0/4px 4px;color:var(--text-primary);font:18px/1.5 var(--font);overflow-x:clip;padding-bottom:232px}
 button,a{font:inherit;color:inherit;-webkit-tap-highlight-color:transparent}button{border:0;background:none;padding:0;cursor:pointer}
-:focus-visible{outline:3px solid currentColor;outline-offset:2px}
-svg{width:22px;height:22px;fill:currentColor;display:block}[hidden]{display:none!important}
-.wrap{max-width:760px;margin:auto;padding-inline:16px}
-.red{--c:#f4614c}.yellow{--c:#ffcb3d}.green{--c:#45bf78}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+svg{width:24px;height:24px;fill:currentColor;display:block;flex:none}svg.st{fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+[hidden]{display:none!important}
+.wrap{max-width:720px;margin-inline:auto}.pad{padding-inline:16px}
+.red{--c:#f0604d}.yellow{--c:#f7c948}.green{--c:#4fb477}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body>
 <style>
-header{padding-top:24px}h1{font-size:clamp(28px,8vw,46px);line-height:1.2;margin:0 0 14px;letter-spacing:0;word-spacing:.06em}
-#filters{display:flex;gap:6px;margin-bottom:16px}
-#filters button{height:44px;flex:1;border-radius:12px;background:var(--card);font-weight:700;display:flex;align-items:center;justify-content:center;gap:7px}
-#filters i{width:16px;height:16px;border-radius:50%;background:var(--c,transparent);border:2px solid var(--c,var(--dim))}
-#filters [aria-pressed=true]{background:var(--ink);color:var(--bg)}
-.top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}.top h1{margin:0}#sheet{display:flex;align-items:center;min-height:44px;font-weight:500}
-#msg{margin:0 0 12px;font-weight:500}
+header{background:var(--head);color:var(--on-head);padding:8px 0 16px}
+#sheet{width:44px;height:44px;margin:0 -8px 0 auto;border-radius:999px;display:grid;place-items:center}
+h1{margin:0 0 16px;font-weight:900;font-size:clamp(36px,12.2vw,76px);line-height:1.05;letter-spacing:-.01em;white-space:nowrap}
+#filters{display:flex;padding:2px;background:var(--surface);border-radius:4px;color:var(--text-primary)}
+#filters button{flex:1;min-height:44px;border-radius:4px;display:flex;align-items:center;justify-content:center;gap:8px}
+#filters i{width:14px;height:14px;background:var(--c,transparent);box-shadow:inset 0 0 0 1px var(--c,var(--text-secondary))}
+#filters [aria-pressed=true]{background:var(--button-primary);color:var(--button-on-primary);font-weight:600}
+#msg{margin:12px 0 0;font-size:16px;line-height:1.4}
 </style>
-<header class="wrap"><div class="top"><h1>Pulttibois biisit</h1><a id="sheet" target="_blank" rel="noopener">Open sheet</a></div><div id="filters" role="group" aria-label="Filter by status"></div><p id="msg" role="status" hidden></p></header>
+<header><div class="wrap pad"><a id="sheet" target="_blank" rel="noopener" aria-label="Open the Google Sheet"><svg class="st" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg></a><h1>Pulttibois biisit</h1><div id="filters" role="group" aria-label="Filter by status"></div><p id="msg" role="status" hidden></p></div></header>
 <style>
-#list{list-style:none;margin:0 auto;display:grid;gap:6px}
-#list li{background:var(--c,var(--card));border-radius:16px;transition:background .2s}
-#list li.red,#list li.yellow,#list li.green{color:#1d1038;--dim:#1d1038}
-.row{display:flex;align-items:center}
-.go{width:64px;height:68px;display:grid;place-items:center;flex:none}
-.go span{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:#1d1038;color:#fff}
-.on .go span{background:var(--dock);color:#fff;box-shadow:0 0 0 3px #fff}
-.name{flex:1;text-align:start;padding:11px 14px 11px 0;min-height:68px;display:flex;align-items:center;gap:10px}
-.name span{flex:1}.name b{display:block;font-size:20px;line-height:1.15;overflow-wrap:anywhere}.name small{font-size:15px;color:var(--dim)}
-.name svg{flex:none;transition:transform .2s}.name[aria-expanded=true] svg{transform:rotate(180deg)}
-.more{padding:2px 14px 14px;display:grid;gap:10px}
-.lyr{padding:0 4px;font-size:17px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
-.pdf{display:flex;align-items:center;min-height:44px;padding:0 4px;font-size:15px;font-weight:500;justify-self:start}
-#none{padding-block:24px;font-size:18px}
+#list{list-style:none;margin-block:16px 0;padding:0;display:grid;gap:8px}
+#list li{background:var(--surface-container)}
+.row{display:flex;align-items:stretch}
+/* The status is a flat block of colour behind the play button. */
+.go{width:64px;flex:none;display:grid;place-items:center;background:var(--c,transparent);border-right:1px solid var(--c,var(--stroke))}
+.red .go,.yellow .go,.green .go{color:#1a1a1a}
+.name{flex:1;text-align:start;padding:12px 16px;min-height:72px;display:flex;align-items:center;gap:12px}
+.name>span{flex:1}.name b{display:block;font-size:24px;line-height:1.2;font-weight:700;letter-spacing:-.03em;overflow-wrap:anywhere}.on .name b{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px}
+.name small{display:block;margin-top:4px;font-size:16px;line-height:1.4;letter-spacing:-.02em;color:var(--text-secondary)}
+.name[aria-expanded=true] svg{transform:rotate(180deg)}
+.more{padding:12px 16px 8px 80px;border-top:1px solid var(--stroke)}
+.lyr{white-space:pre-wrap;overflow-wrap:anywhere}
+.pdf{display:inline-flex;align-items:center;gap:8px;min-height:44px;margin-top:8px;text-underline-offset:3px}.pdf svg{width:20px;height:20px}
+#none{padding-block:24px}
 </style>
-<main><ul id="list" class="wrap"></ul><p id="none" class="wrap" hidden>No songs with this status.</p></main>
+<main><ul id="list" class="wrap"></ul><p id="none" class="wrap pad" hidden>No songs with this status.</p></main>
 <style>
-#dock{position:fixed;inset:auto 0 0;background:var(--dock);color:#fff;padding:14px 0 calc(12px + env(safe-area-inset-bottom,0px));border-radius:22px 22px 0 0}
-.now{display:flex;align-items:center;gap:12px}.now p{margin:0;flex:1;font-size:19px;font-weight:700;line-height:1.15;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#ver{display:flex;background:#0003;border-radius:12px}#ver button{min-height:44px;padding:0 12px;border-radius:12px;font-size:15px;font-weight:500}#ver [aria-pressed=true]{background:#fff;color:#35208a}
-.seek{display:flex;align-items:center;gap:10px;font-size:14px;font-variant-numeric:tabular-nums;height:44px;margin:8px 0}
+#dock{position:fixed;inset:auto 0 0;background:var(--head);color:var(--on-head);border-top:1px solid var(--stroke);padding:12px 0 calc(12px + env(safe-area-inset-bottom,0px))}
+.now{display:flex;align-items:center;gap:12px}.now p{margin:0;flex:1;font-size:24px;font-weight:700;line-height:1.2;letter-spacing:-.03em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#ver{display:flex;flex:none;padding:2px;background:var(--surface);border-radius:4px;color:var(--text-primary)}#ver button{min-height:44px;padding:0 12px;border-radius:4px;font-size:16px}#ver [aria-pressed=true]{background:var(--button-primary);color:var(--button-on-primary);font-weight:600}
+.seek{display:flex;align-items:center;gap:12px;font:500 13px/1.35 var(--mono);height:44px;margin:12px 0 8px}
 #wave{flex:1;height:44px;position:relative;cursor:pointer;touch-action:pan-y}#wave.busy canvas{animation:busy 1s ease-in-out infinite alternate}@keyframes busy{to{opacity:.35}}#wave canvas{width:100%;height:100%;display:block}
-#seek{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;pointer-events:none}#wave:has(:focus-visible){outline:3px solid #fff;outline-offset:2px;border-radius:6px}
-#drive{display:flex;align-items:center;height:44px;font-size:15px}
-.ctl{display:flex;justify-content:center;align-items:center;gap:26px}.ctl button{width:48px;height:48px;display:grid;place-items:center}
-.ctl button:disabled{opacity:.4;cursor:default}.ctl .big{width:58px;height:58px;border-radius:50%;background:#fff;color:#35208a}.big svg{width:28px;height:28px}
+#seek{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;pointer-events:none}#wave:has(:focus-visible){outline:2px solid var(--focus);outline-offset:2px}
+#drive{display:flex;align-items:center;height:44px;margin:12px 0 8px;font-size:16px}
+.ctl{display:flex;justify-content:center;align-items:center;gap:24px}.ctl button{width:48px;height:48px;border-radius:999px;display:grid;place-items:center}
+.ctl button:disabled,.go:disabled{opacity:.4;cursor:default}.ctl .big{width:56px;height:56px;background:var(--button-primary);color:var(--button-on-primary)}
 </style>
-<section id="dock" aria-label="Player"><div class="wrap">
+<section id="dock" aria-label="Player"><div class="wrap pad">
 <div class="now"><p id="title"></p><div id="ver" role="group" aria-label="Version"></div></div>
 <div class="seek" id="bar"><span id="cur">0:00</span><div id="wave"><canvas id="cv"></canvas><input id="seek" type="range" min="0" max="1000" value="0" aria-label="Position"></div><span id="dur">0:00</span></div>
 <div id="drive">No recording yet.</div>
@@ -103,8 +108,8 @@ async function read(){
 function show(list){
   const j=JSON.stringify(list);if(j===last)return;last=j;songs=list;
   $("list").innerHTML=songs.map(s=>{const o=openIds.has(s.id);return`<li id="${s.id}"><div class="row"><button class="go" data-go="${s.id}"><span></span></button>
-<button class="name" aria-expanded="${o}" data-open="${s.id}"><span><b>${esc(s.label)}</b>${s.name&&s.work?`<small>${esc(s.work)}</small>`:""}</span>${ico("M5 8l7 7 7-7 1.6 1.6L12 18.200 3.400 9.600z")}</button></div>
-<div class="more" ${o?"":"hidden"}><div class="lyr"></div>${/^https:\/\//.test(s.lyrics)?`<a class="pdf" href="${esc(s.lyrics)}" target="_blank" rel="noopener">Open lyrics in Drive</a>`:""}</div></li>`}).join("");
+<button class="name" aria-expanded="${o}" data-open="${s.id}"><span><b>${esc(s.label)}</b>${s.name&&s.work?`<small>${esc(s.work)}</small>`:""}</span>${`<svg class="st" viewBox="0 0 24 24" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>`}</button></div>
+<div class="more" ${o?"":"hidden"}><div class="lyr"></div>${/^https:\/\//.test(s.lyrics)?`<a class="pdf" href="${esc(s.lyrics)}" target="_blank" rel="noopener">Open lyrics in Drive<svg class="st" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg></a>`:""}</div></li>`}).join("");
   songs.filter(s=>openIds.has(s.id)).forEach(lyrics);
   // Keep the current recording going even if rows moved or were edited.
   const id=cur?.[ver],same=id&&songs.find(s=>s[ver]===id);
@@ -114,7 +119,7 @@ const shown=()=>songs.filter(s=>filter==="all"||s.status===filter);
 function paint(){
   for(const s of songs){const li=$(s.id),on=s.id===cur?.id,p=on&&playing(),g=li.querySelector(".go");
     li.className=s.status+(on?" on":"");li.hidden=filter!=="all"&&s.status!==filter;
-    g.disabled=!s.demo&&!s.latest;g.style.opacity=g.disabled?.35:"";g.firstChild.innerHTML=p?PAUSE:PLAY;g.setAttribute("aria-label",(p?"Pause ":"Play ")+s.label)}
+    g.disabled=!s.demo&&!s.latest;g.firstChild.innerHTML=p?PAUSE:PLAY;g.setAttribute("aria-label",(p?"Pause ":"Play ")+s.label)}
   for(const b of $("filters").children){const f=b.dataset.f;b.setAttribute("aria-pressed",f===filter);
     b.lastChild.textContent=f==="all"?"All "+songs.length:songs.filter(s=>s.status===f).length}
   $("none").hidden=!songs.length||shown().length>0;
@@ -163,11 +168,11 @@ let peaks=null;
 function draw(){
   const c=$("cv"),w=c.clientWidth,h=c.clientHeight,r=devicePixelRatio||1;if(!w)return;
   if(c.width!==Math.round(w*r)||c.height!==Math.round(h*r)){c.width=Math.round(w*r);c.height=Math.round(h*r)}
-  const g=c.getContext("2d"),n=Math.floor((w+2)/5),at=$("seek").value/1000*w;g.setTransform(r,0,0,r,0,0);g.clearRect(0,0,w,h);
+  const g=c.getContext("2d"),n=Math.floor((w+2)/5),at=$("seek").value/1000*w,ink=getComputedStyle(c).color;g.setTransform(r,0,0,r,0,0);g.clearRect(0,0,w,h);
   for(let i=0;i<n;i++){
     let v=0;if(peaks)for(let k=Math.floor(i/n*peaks.length);k<Math.max(Math.floor(i/n*peaks.length)+1,(i+1)/n*peaks.length);k++)v=Math.max(v,peaks[k]||0);
     const b=Math.max(4,v/99*h),x=i*5,done=Math.max(0,Math.min(3,at-x));
-    g.fillStyle="#ffffff66";g.fillRect(x,(h-b)/2,3,b);if(done){g.fillStyle="#fff";g.fillRect(x,(h-b)/2,done,b)}}}
+    g.fillStyle=ink;g.globalAlpha=.3;g.fillRect(x,(h-b)/2,3,b);if(done){g.globalAlpha=1;g.fillRect(x,(h-b)/2,done,b)}}}
 const saved=id=>{try{const a=JSON.parse(localStorage.getItem("wave:"+id));return Array.isArray(a)?a:null}catch{return null}};
 async function wave(id,b){
   if(peaks)return;
@@ -181,7 +186,7 @@ async function wave(id,b){
     try{localStorage.setItem("wave:"+id,JSON.stringify(res))}catch{}
     if(cur?.[ver]===id){peaks=res;draw()}
   }catch{}}
-const waveSize=new ResizeObserver(draw);waveSize.observe($("wave"));
+const waveSize=new ResizeObserver(draw);waveSize.observe($("wave"));matchMedia("(prefers-color-scheme:dark)").addEventListener("change",draw);
 function label(){
   $("title").textContent=cur.label;
   $("ver").innerHTML=["demo","latest"].filter(k=>cur[k]).map(k=>`<button data-ver="${k}" aria-pressed="${k===ver}">${k==="demo"?"Demo":"Latest"}</button>`).join("");
