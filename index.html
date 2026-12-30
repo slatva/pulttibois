@@ -59,7 +59,7 @@ h1{margin:0 0 16px;font-weight:900;font-size:clamp(36px,12.2vw,76px);line-height
 <main><ul id="list" class="wrap"></ul><p id="none" class="wrap pad" hidden>No songs with this status.</p></main>
 <style>
 #dock{position:fixed;inset:auto 0 0;background:var(--head);color:var(--on-head);border-top:1px solid var(--stroke);padding:12px 0 calc(12px + env(safe-area-inset-bottom,0px))}
-.now{display:flex;align-items:center;gap:12px}.now p{margin:0;flex:1;font-size:24px;font-weight:700;line-height:1.2;letter-spacing:-.03em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.now{display:flex;align-items:center;gap:12px;min-height:48px}.who{flex:1}.who small{display:block;font-size:14px;line-height:1.3;color:var(--on-head);opacity:.7;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.who small:empty{display:none}.now p{margin:0;font-size:24px;font-weight:700;line-height:1.2;letter-spacing:-.03em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #ver{display:flex;flex:none;padding:2px;background:var(--surface);border-radius:4px;color:var(--text-primary)}#ver button{min-height:44px;padding:0 12px;border-radius:4px;font-size:16px}#ver [aria-pressed=true]{background:var(--button-primary);color:var(--button-on-primary);font-weight:600}
 .seek{display:flex;align-items:center;gap:12px;font:500 13px/1.35 var(--mono);height:44px;margin:12px 0 8px}
 #wave{flex:1;height:44px;position:relative;cursor:pointer;touch-action:pan-y}#wave.busy canvas{animation:busy 1s ease-in-out infinite alternate}@keyframes busy{to{opacity:.35}}#wave canvas{width:100%;height:100%;display:block}
@@ -69,7 +69,7 @@ h1{margin:0 0 16px;font-weight:900;font-size:clamp(36px,12.2vw,76px);line-height
 .ctl button:disabled,.go:disabled{opacity:.4;cursor:default}.ctl .big{width:56px;height:56px;background:var(--button-primary);color:var(--button-on-primary)}
 </style>
 <section id="dock" aria-label="Player"><div class="wrap pad">
-<div class="now"><p id="title"></p><div id="ver" role="group" aria-label="Version"></div></div>
+<div class="now"><div class="who"><p id="title"></p><small id="file"></small></div><div id="ver" role="group" aria-label="Version"></div></div>
 <div class="seek" id="bar"><span id="cur">0:00</span><div id="wave"><canvas id="cv"></canvas><input id="seek" type="range" min="0" max="1000" value="0" aria-label="Position"></div><span id="dur">0:00</span></div>
 <div id="drive">No recording yet.</div>
 <div class="ctl"><button id="prev" aria-label="Previous song"></button><button id="play" class="big" aria-label="Play"></button><button id="next" aria-label="Next song"></button></div>
@@ -79,7 +79,7 @@ h1{margin:0 0 16px;font-weight:900;font-size:clamp(36px,12.2vw,76px);line-height
 @media(max-width:600px){
 header .wrap{display:grid;grid-template-columns:minmax(0,1fr) 44px;align-items:center}header{padding:4px 0 8px}h1{grid-area:1/1;margin:0;font-size:30px}#sheet{grid-area:1/2;margin:0 -10px 0 0}#filters,#msg{grid-column:1/-1}#filters{margin-top:4px}
 #list{margin-top:8px;gap:6px}.go{width:56px}.name{min-height:60px;padding:7px 0 7px 14px}.name b{font-size:21px}.name small{margin-top:1px;font-size:15px;line-height:1.3}.open{width:50px}.more{padding-left:70px}
-#dock{padding:8px 0 calc(8px + env(safe-area-inset-bottom,0px))}.now p{font-size:21px}#ver button{min-height:40px}.seek{margin:4px 0 0;height:40px}#wave{height:36px}.ctl button{height:44px}.ctl .big{width:48px;height:48px}body{padding-bottom:calc(172px + env(safe-area-inset-bottom,0px))}
+#dock{padding:8px 0 calc(8px + env(safe-area-inset-bottom,0px))}.now{min-height:44px}.now p{font-size:21px;line-height:1.15}#ver button{min-height:40px}.seek{margin:4px 0 0;height:40px}#wave{height:36px}.ctl button{height:44px}.ctl .big{width:48px;height:48px}body{padding-bottom:calc(172px + env(safe-area-inset-bottom,0px))}
 }
 </style>
 <script src="config.js"></script>
@@ -103,7 +103,7 @@ async function ask(query,signal){
   const j=await r.json();if(j.error)throw Error(j.error);return j}
 async function getFile(id,signal){
   const j=await ask("?file="+encodeURIComponent(id),signal),t=atob(j.data),b=new Uint8Array(t.length);for(let i=0;i<t.length;i++)b[i]=t.charCodeAt(i);
-  return{type:j.type||"",bytes:b}}
+  return{type:j.type||"",name:j.name||"",bytes:b}}
 // Status: a word in the TILA cell (English or Finnish) or, if it has none, the cell's fill colour.
 function colour(word,fill){
   const t=word.toLowerCase();
@@ -172,6 +172,8 @@ async function lyrics(s){
   catch{put("The lyrics could not be loaded. Close and reopen the card to try again, or open them in Drive.")}}
 
 /* ---- Player: a song is fetched when it is first played and kept in memory only while the page is open. ---- */
+// File names arrive with the recordings and are remembered on this device, so they show at once the next time.
+let names={};try{names=JSON.parse(localStorage.getItem("names"))||{}}catch{}
 const KEEP=3,kept=new Map(); // Drive id -> Blob, the last few songs, so switching back and forth is instant
 let job=null,ready="",objUrl="";
 // A moment of silence, played on tap: phones only allow later playback on a player that a tap has started.
@@ -205,7 +207,7 @@ async function wave(id,b){
   }catch{}}
 const waveSize=new ResizeObserver(draw);waveSize.observe($("wave"));matchMedia("(prefers-color-scheme:dark)").addEventListener("change",draw);
 function label(){
-  $("title").textContent=cur.label;
+  $("title").textContent=cur.label;$("file").textContent=$("file").title=names[cur[ver]]||"";
   $("ver").innerHTML=["demo","latest"].filter(k=>cur[k]).map(k=>`<button data-ver="${k}" aria-pressed="${k===ver}">${k==="demo"?"Demo":"Latest"}</button>`).join("");
   if("mediaSession" in navigator&&window.MediaMetadata)navigator.mediaSession.metadata=new MediaMetadata({title:cur.label,artist:NAMES[ver],album:"Pulttibois"})}
 function load(s,v){
@@ -220,12 +222,12 @@ async function start(){
   let b=kept.get(id);
   if(!b){
     const me=job=new AbortController();au.loop=true;au.src=HUSH;au.play().catch(()=>{});$("cur").textContent="Loading";paint();
-    try{const f=await getFile(id,me.signal);b=new Blob([f.bytes],{type:/^audio\//.test(f.type)&&!/m4a/.test(f.type)?f.type:"audio/mp4"})}
+    try{const f=await getFile(id,me.signal);if(f.name&&names[id]!==f.name){names[id]=f.name;try{localStorage.setItem("names",JSON.stringify(names))}catch{}}b=new Blob([f.bytes],{type:/^audio\//.test(f.type)&&!/m4a/.test(f.type)?f.type:"audio/mp4"})}
     catch(e){if(job!==me)return;stop();say(e instanceof TypeError||e instanceof SyntaxError?"That recording could not be loaded. Check your connection and try again.":e.message);return}
     if(job!==me)return;job=null}
   kept.delete(id);kept.set(id,b);while(kept.size>KEEP)kept.delete(kept.keys().next().value);
   if(objUrl)URL.revokeObjectURL(objUrl);objUrl=URL.createObjectURL(b);
-  ready=id;au.loop=false;au.src=objUrl;$("cur").textContent="0:00";paint();await go();wave(id,b)}
+  label();ready=id;au.loop=false;au.src=objUrl;$("cur").textContent="0:00";paint();await go();wave(id,b)}
 const toggle=()=>playing()?stop():start();
 function step(d){const l=shown().filter(s=>s.demo||s.latest);if(!l.length)return;const i=l.findIndex(s=>s.id===cur?.id);if(load(l[i<0?0:(i+d+l.length)%l.length]))start()}
 
