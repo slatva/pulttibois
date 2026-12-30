@@ -26,15 +26,12 @@ svg{width:24px;height:24px;fill:currentColor;display:block;flex:none}svg.st{fill
 header{background:var(--head);color:var(--on-head)}header .wrap{display:grid;grid-template-columns:minmax(0,1fr) 44px;align-items:center}
 h1{grid-area:1/1;margin:0;font-size:15px;line-height:1.3;font-weight:900;letter-spacing:.09em;text-transform:uppercase}
 #sheet{grid-area:1/2;width:44px;height:44px;margin-right:-10px;border-radius:999px;display:grid;place-items:center}#sheet svg{width:20px;height:20px}
-/* The filter bar is as wide as the cards; each status is a block of its colour, like the ones on the cards. */
-#filters{grid-column:1/-1;display:flex;margin:0 -16px;background:var(--surface);color:var(--text-primary)}
+/* The filter bar is as wide as the cards: white, with thin lines and a small square of each status colour. */
+#filters{grid-column:1/-1;display:flex;margin:0 -16px;background:var(--surface-container);color:var(--text-primary);border-top:1px solid var(--stroke)}
 #filters button{flex:1;min-height:44px;display:flex;align-items:center;justify-content:center;gap:8px}
-#filters i{width:14px;height:14px;box-shadow:inset 0 0 0 1px var(--text-secondary)}
-/* Blank: almost the white of the cards, with just enough grey to show as a chip under the header. */
-#filters [data-f=""]{background:color-mix(in srgb,var(--surface) 35%,var(--surface-container))}
+#filters button+button{border-left:1px solid var(--stroke)}
+#filters i{width:14px;height:14px;background:var(--c,transparent);box-shadow:inset 0 0 0 1px var(--c,currentColor)}
 #filters [aria-pressed=true]{background:var(--button-primary);color:var(--button-on-primary);font-weight:600}
-#filters :is(.green,.yellow,.red){background:var(--c);color:#1a1a1a}#filters :is(.green,.yellow,.red) i{display:none}
-#filters :is(.green,.yellow,.red)[aria-pressed=true]{box-shadow:inset 0 -5px 0 #1a1a1a}
 #filters button:focus-visible{outline-offset:-4px}
 #msg{grid-column:1/-1;margin:10px 0;font-size:16px;line-height:1.4}
 </style>
