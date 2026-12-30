@@ -50,6 +50,9 @@ h1{margin:0 0 16px;font-weight:900;font-size:clamp(36px,12.2vw,76px);line-height
 .load .eq{animation:busy .7s ease-in-out infinite alternate}
 .open{flex:none;width:56px;border-left:1px solid var(--stroke);display:grid;place-items:center}.open[aria-expanded=true] svg{transform:rotate(180deg)}
 .more{padding:12px 16px 8px 80px;border-top:1px solid var(--stroke)}
+.vers{display:flex;flex-wrap:wrap;font-size:16px;line-height:1.4;margin-bottom:8px}.vers:empty{display:none}
+.vers a{display:flex;align-items:center;min-height:36px;max-width:100%;color:var(--text-secondary);text-decoration:none}.vers a+a::before{content:"|";margin:0 10px;color:var(--stroke)}
+.vers span{margin-left:.35em;color:var(--text-primary);text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere}
 .lyr{white-space:pre-wrap;overflow-wrap:anywhere}
 .pdf{display:inline-flex;align-items:center;gap:8px;min-height:44px;margin-top:8px;text-underline-offset:3px}.pdf svg{width:20px;height:20px}
 #none{padding-block:24px}
@@ -76,7 +79,7 @@ h1{margin:0 0 16px;font-weight:900;font-size:clamp(36px,12.2vw,76px);line-height
 /* Phones: the same layout, slimmer, so more songs fit. Kept last so it overrides the sizes above. */
 @media(max-width:600px){
 header .wrap{display:grid;grid-template-columns:minmax(0,1fr) 44px;align-items:center}header{padding:4px 0 8px}h1{grid-area:1/1;margin:0;font-size:30px}#sheet{grid-area:1/2;margin:0 -10px 0 0}#filters,#msg{grid-column:1/-1}#filters{margin-top:4px}
-#list{margin-top:8px;gap:6px}.go{width:56px}.name{min-height:60px;padding:7px 0 7px 14px}.name b{font-size:21px}.name small{margin-top:1px;font-size:15px;line-height:1.3}.open{width:50px}.more{padding-left:70px}
+#list{margin-top:8px;gap:6px}.go{width:56px}.name{min-height:60px;padding:7px 0 7px 14px}.name b{font-size:21px}.name small{margin-top:1px;font-size:15px;line-height:1.3}.open{width:50px}.more{padding-left:70px;padding-top:6px}.vers{flex-direction:column;margin-bottom:4px}.vers a+a::before{content:none}
 #dock{padding:8px 0 calc(8px + env(safe-area-inset-bottom,0px))}.now{min-height:44px}.now p{font-size:21px;line-height:1.15}#ver button{min-height:40px}.seek{margin:4px 0 0;height:40px}#wave{height:36px}.ctl button{height:44px}.ctl .big{width:48px;height:48px}body{padding-bottom:calc(172px + env(safe-area-inset-bottom,0px))}
 }
 </style>
@@ -124,7 +127,7 @@ function show(list){
   const j=JSON.stringify(list);if(j===last)return;last=j;songs=list;
   $("list").innerHTML=songs.map(s=>{const o=openIds.has(s.id);return`<li id="${s.id}"><div class="row"><button class="go" data-go="${s.id}"><span></span></button>
 <div class="name"><span><b>${esc(s.label)}<span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span></b>${s.name&&s.work?`<small>${esc(s.work)}</small>`:""}</span></div><button class="open" aria-expanded="${o}" aria-label="Lyrics for ${esc(s.label)}" data-open="${s.id}">${`<svg class="st" viewBox="0 0 24 24" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>`}</button></div>
-<div class="more" ${o?"":"hidden"}><div class="lyr"></div>${/^https:\/\//.test(s.lyrics)?`<a class="pdf" href="${esc(s.lyrics)}" target="_blank" rel="noopener">Open lyrics in Drive<svg class="st" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg></a>`:""}</div></li>`}).join("");
+<div class="more" ${o?"":"hidden"}><div class="vers"></div><div class="lyr"></div>${/^https:\/\//.test(s.lyrics)?`<a class="pdf" href="${esc(s.lyrics)}" target="_blank" rel="noopener">Open lyrics in Drive<svg class="st" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg></a>`:""}</div></li>`}).join("");
   songs.filter(s=>openIds.has(s.id)).forEach(lyrics);
   // Keep the current recording going even if rows moved or were edited.
   const id=cur?.[ver],same=id&&songs.find(s=>s[ver]===id);
@@ -162,7 +165,16 @@ async function readLyrics(u){
   if(top.includes("%PDF-"))return pdfText(f.bytes);
   if(/^text\//.test(f.type))return new TextDecoder().decode(f.bytes).replace(/^\uFEFF/,"").trim();
   throw Error()}
+/* ---- Versions: links to the recordings in Drive, with their file names. ---- */
+const asked=new Set();
+function versions(s){
+  const e=$(s.id)?.querySelector(".vers");if(!e)return;const v=["demo","latest"].filter(k=>s[k]);
+  const put=()=>{e.innerHTML=v.map(k=>`<a href="https://drive.google.com/file/d/${esc(s[k])}/view" target="_blank" rel="noopener">${k==="demo"?"Demo":"Latest"}:<span>${esc(names[s[k]]||"Open in Drive")}</span></a>`).join("")};put();
+  const need=v.map(k=>s[k]).filter(id=>!asked.has(id));if(!need.length)return;need.forEach(id=>asked.add(id));
+  ask("?names="+need.join(",")).then(j=>{if(!j.names)return;Object.assign(names,j.names);try{localStorage.setItem("names",JSON.stringify(names))}catch{}
+    if($(s.id)?.contains(e))put();if(cur)label()}).catch(()=>need.forEach(id=>asked.delete(id)))}
 async function lyrics(s){
+  versions(s);
   const put=t=>{const e=songs.includes(s)&&$(s.id)?.querySelector(".lyr");if(e)e.textContent=t},u=s.lyrics;
   if(!u)return put("No lyrics yet.");
   if(!texts.has(u)){put("Loading lyrics…");const p=readLyrics(u);texts.set(u,p);p.catch(()=>texts.delete(u))}
