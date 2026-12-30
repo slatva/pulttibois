@@ -223,8 +223,15 @@ function load(s,v){
   peaks=id?saved(id):null;$("seek").value=0;$("cur").textContent=$("dur").textContent="0:00";label();paint();draw();return!!id}
 function stop(){job?.abort();job=null;au.pause();if(!ready)$("cur").textContent="0:00";paint()}
 const go=()=>au.play().catch(e=>{if(e.name==="NotAllowedError")say("Ready. Tap play again.");else if(e.name!=="AbortError")say("This phone or browser can't play that file.")});
+// Chrome on computers stuttered when it played the sound directly, so there it goes through Web Audio with a larger buffer.
+// Phones keep the plain player: it is what lets songs continue on the lock screen.
+const viaMixer=!!navigator.userAgentData?.brands?.some(b=>b.brand==="Chromium")&&!navigator.userAgentData.mobile;let mixer=null;
+function route(){
+  if(!viaMixer)return;
+  if(!mixer){mixer=new AudioContext({latencyHint:.25});mixer.createMediaElementSource(au).connect(mixer.destination)}
+  if(mixer.state!=="running")mixer.resume().catch(()=>{})}
 async function start(){
-  const id=cur?.[ver];if(!id)return;say("");
+  const id=cur?.[ver];if(!id)return;say("");route();
   if(ready===id)return go();
   let b=kept.get(id);
   if(!b){
