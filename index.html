@@ -43,13 +43,11 @@ h1{margin:0 0 16px;font-weight:900;font-size:clamp(36px,12.2vw,76px);line-height
 .name{flex:1;text-align:start;padding:12px 0 12px 16px;min-height:72px;display:flex;align-items:center;gap:12px}
 .name>span{flex:1}.name b{display:block;font-size:24px;line-height:1.2;font-weight:700;letter-spacing:-.03em;overflow-wrap:anywhere}
 .name small{display:block;margin-top:4px;font-size:16px;line-height:1.4;letter-spacing:-.02em;color:var(--text-secondary)}
-/* Now playing: small level bars after the title. They move while the song plays, rest when paused and blink while it loads. */
+/* Now playing: small level bars after the title. A script moves them with the loudness of the song; they rest when paused and blink while it loads. */
 .eq{display:none;width:19px;height:18px;margin-left:10px;gap:2px;align-items:flex-end;vertical-align:-1px}.live .eq{display:inline-flex}
 .eq i{flex:1;height:100%;background:currentColor;transform:scaleY(.18);transform-origin:bottom}
-.run .eq i{animation:eq .9s ease-in-out infinite alternate}.run .eq i:nth-child(1){animation-delay:-.2s}.run .eq i:nth-child(2){animation-duration:.65s;animation-delay:-.5s}.run .eq i:nth-child(3){animation-duration:.8s;animation-delay:-.75s}.run .eq i:nth-child(4){animation-duration:.55s;animation-delay:-.3s}
-@keyframes eq{0%{transform:scaleY(.2)}35%{transform:scaleY(.75)}60%{transform:scaleY(.4)}100%{transform:scaleY(1)}}
+.run .eq i{transition:transform .12s linear}
 .load .eq{animation:busy .7s ease-in-out infinite alternate}
-@media(prefers-reduced-motion:reduce){.run .eq i{transform:scaleY(.55)}.run .eq i:nth-child(even){transform:scaleY(1)}}
 .open{flex:none;width:56px;border-left:1px solid var(--stroke);display:grid;place-items:center}.open[aria-expanded=true] svg{transform:rotate(180deg)}
 .more{padding:12px 16px 8px 80px;border-top:1px solid var(--stroke)}
 .lyr{white-space:pre-wrap;overflow-wrap:anywhere}
@@ -140,7 +138,7 @@ function paint(){
   for(const b of $("filters").children){const f=b.dataset.f;b.setAttribute("aria-pressed",f===filter);
     b.lastChild.textContent=f==="all"?"All "+songs.length:songs.filter(s=>s.status===f).length}
   $("none").hidden=!songs.length||shown().length>0;
-  $("play").innerHTML=playing()?PAUSE:PLAY;$("play").setAttribute("aria-label",playing()?"Pause":"Play");$("wave").classList.toggle("busy",!!job)}
+  $("play").innerHTML=playing()?PAUSE:PLAY;$("play").setAttribute("aria-label",playing()?"Pause":"Play");$("wave").classList.toggle("busy",!!job);bars(!job&&!!ready&&!au.paused)}
 $("filters").innerHTML=["all",...COLORS].map(f=>`<button data-f="${f}" class="${f==="all"?"":f}" ${f==="all"?"":`aria-label="${CAP[f]}"`}>${f==="all"?"":"<i></i>"}<span></span></button>`).join("");
 
 /* ---- Lyrics: read from the linked PDF, text file or Google Doc when a card is opened. ---- */
@@ -177,11 +175,20 @@ let names={};try{names=JSON.parse(localStorage.getItem("names"))||{}}catch{}
 const KEEP=3,kept=new Map(); // Drive id -> Blob, the last few songs, so switching back and forth is instant
 let job=null,ready="",objUrl="";
 // A moment of silence, played on tap: phones only allow later playback on a player that a tap has started.
-const HUSH=URL.createObjectURL(new Blob([(()=>{const n=800,b=new DataView(new ArrayBuffer(44+n)),w=(o,t)=>[...t].forEach((c,i)=>b.setUint8(o+i,c.charCodeAt(0)));
-  w(0,"RIFF");b.setUint32(4,36+n,true);w(8,"WAVEfmt ");b.setUint32(16,16,true);b.setUint16(20,1,true);b.setUint16(22,1,true);b.setUint32(24,8000,true);b.setUint32(28,8000,true);b.setUint16(32,1,true);b.setUint16(34,8,true);w(36,"data");b.setUint32(40,n,true);
-  for(let i=0;i<n;i++)b.setUint8(44+i,128);return b.buffer})()],{type:"audio/wav"}));
+const HUSH=URL.createObjectURL(new Blob([(()=>{const n=88200,b=new DataView(new ArrayBuffer(44+n)),w=(o,t)=>[...t].forEach((c,i)=>b.setUint8(o+i,c.charCodeAt(0)));
+  w(0,"RIFF");b.setUint32(4,36+n,true);w(8,"WAVEfmt ");b.setUint32(16,16,true);b.setUint16(20,1,true);b.setUint16(22,1,true);b.setUint32(24,44100,true);b.setUint32(28,88200,true);b.setUint16(32,2,true);b.setUint16(34,16,true);w(36,"data");b.setUint32(40,n,true);return b.buffer})()],{type:"audio/wav"}));
 const playing=()=>!!job||!!ready&&!au.paused;
 const time=t=>isFinite(t)?Math.floor(t/60)+":"+String(Math.floor(t%60)).padStart(2,"0"):"0:00";
+/* ---- The small bars next to the playing song follow its loudness. Slower when the phone asks for reduced motion. ---- */
+const calm=matchMedia("(prefers-reduced-motion:reduce)");let beat=0,skip=0;
+function bounce(){
+  if(document.hidden||calm.matches&&skip++%4)return;
+  const v=peaks&&au.duration?peaks[Math.min(peaks.length-1,Math.floor(au.currentTime/au.duration*peaks.length))]/99:.7;
+  document.querySelectorAll(".run .eq i").forEach(e=>{e.style.transform=`scaleY(${(.18+(.45+.37*v)*Math.random()).toFixed(2)})`})}
+function bars(on){
+  if(on&&!beat){beat=setInterval(bounce,120);bounce()}
+  else if(!on&&beat){clearInterval(beat);beat=0}
+  document.querySelectorAll("li:not(.run) .eq i[style]").forEach(e=>e.removeAttribute("style"))}
 /* ---- Waveform: worked out from the recording the first time it plays. Only the 200 bar heights are remembered. ---- */
 let peaks=null;
 function draw(){
@@ -224,10 +231,13 @@ async function start(){
     const me=job=new AbortController();au.loop=true;au.src=HUSH;au.play().catch(()=>{});$("cur").textContent="Loading";paint();
     try{const f=await getFile(id,me.signal);if(f.name&&names[id]!==f.name){names[id]=f.name;try{localStorage.setItem("names",JSON.stringify(names))}catch{}}b=new Blob([f.bytes],{type:/^audio\//.test(f.type)&&!/m4a/.test(f.type)?f.type:"audio/mp4"})}
     catch(e){if(job!==me)return;stop();say(e instanceof TypeError||e instanceof SyntaxError?"That recording could not be loaded. Check your connection and try again.":e.message);return}
+    // Work out the waveform before the song starts: doing it during playback can make the sound stutter.
+    if(job===me&&!peaks)await Promise.race([wave(id,b),new Promise(r=>setTimeout(r,3000))]);
     if(job!==me)return;job=null}
+  else wave(id,b);
   kept.delete(id);kept.set(id,b);while(kept.size>KEEP)kept.delete(kept.keys().next().value);
   if(objUrl)URL.revokeObjectURL(objUrl);objUrl=URL.createObjectURL(b);
-  label();ready=id;au.loop=false;au.src=objUrl;$("cur").textContent="0:00";paint();await go();wave(id,b)}
+  label();ready=id;au.loop=false;au.src=objUrl;$("cur").textContent="0:00";paint();await go()}
 const toggle=()=>playing()?stop():start();
 function step(d){const l=shown().filter(s=>s.demo||s.latest);if(!l.length)return;const i=l.findIndex(s=>s.id===cur?.id);if(load(l[i<0?0:(i+d+l.length)%l.length]))start()}
 
@@ -239,7 +249,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)r
   else if(d.f!==undefined){filter=d.f;paint()}
   else if(d.ver){const p=playing();if(load(cur,d.ver)&&p)start()}
   else if(b.id==="play")toggle();else if(b.id==="prev")step(-1);else if(b.id==="next")step(1)});
-for(const x of["play","pause"])au.addEventListener(x,paint);
+for(const x of["play","playing","pause"])au.addEventListener(x,paint);
 au.addEventListener("ended",()=>{if(ready)step(1)});
 au.addEventListener("loadedmetadata",()=>{if(ready)$("dur").textContent=time(au.duration)});
 au.addEventListener("timeupdate",()=>{if(ready&&!drag&&au.duration){$("seek").value=au.currentTime/au.duration*1000;$("cur").textContent=time(au.currentTime);draw()}});
