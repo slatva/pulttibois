@@ -10,7 +10,7 @@
 :root{color-scheme:light dark;--bg:light-dark(#d9cff5,#1a1033);--ink:light-dark(#1d1038,#f1ebff);--card:light-dark(#f4efff,#2b1e4d);--dock:light-dark(#35208a,#4a32ad);--dim:light-dark(#54467a,#b9abdf)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 "Familjen Grotesk",system-ui,sans-serif;overflow-x:clip;padding-bottom:190px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 "Familjen Grotesk",system-ui,sans-serif;overflow-x:clip;padding-bottom:204px}
 button,a{font:inherit;color:inherit;-webkit-tap-highlight-color:transparent}button{border:0;background:none;padding:0;cursor:pointer}
 :focus-visible{outline:3px solid currentColor;outline-offset:2px}
 svg{width:22px;height:22px;fill:currentColor;display:block}[hidden]{display:none!important}
@@ -19,7 +19,7 @@ svg{width:22px;height:22px;fill:currentColor;display:block}[hidden]{display:none
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body>
 <style>
-header{padding-top:24px}h1{font-size:clamp(28px,8.2vw,46px);line-height:1.05;margin:0 0 14px;letter-spacing:-.02em}
+header{padding-top:24px}h1{font-size:clamp(28px,8vw,46px);line-height:1.2;margin:0 0 14px;letter-spacing:0;word-spacing:.06em}
 #filters{display:flex;gap:6px;margin-bottom:16px}
 #filters button{height:44px;flex:1;border-radius:12px;background:var(--card);font-weight:700;display:flex;align-items:center;justify-content:center;gap:7px}
 #filters i{width:16px;height:16px;border-radius:50%;background:var(--c,transparent);border:2px solid var(--c,var(--dim))}
@@ -49,15 +49,16 @@ header{padding-top:24px}h1{font-size:clamp(28px,8.2vw,46px);line-height:1.05;mar
 #dock{position:fixed;inset:auto 0 0;background:var(--dock);color:#fff;padding:14px 0 calc(12px + env(safe-area-inset-bottom,0px));border-radius:22px 22px 0 0}
 .now{display:flex;align-items:center;gap:12px}.now p{margin:0;flex:1;font-size:19px;font-weight:700;line-height:1.15;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #ver{display:flex;background:#0003;border-radius:12px}#ver button{min-height:44px;padding:0 12px;border-radius:12px;font-size:15px;font-weight:500}#ver [aria-pressed=true]{background:#fff;color:#35208a}
-.seek{display:flex;align-items:center;gap:10px;font-size:14px;font-variant-numeric:tabular-nums;height:44px}
-#seek{flex:1;height:44px;margin:0;accent-color:#fff;background:none;cursor:pointer}
+.seek{display:flex;align-items:center;gap:10px;font-size:14px;font-variant-numeric:tabular-nums;height:44px;margin:8px 0}
+#wave{flex:1;height:44px;position:relative;cursor:pointer;touch-action:pan-y}#wave canvas{width:100%;height:100%;display:block}
+#seek{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;pointer-events:none}#wave:has(:focus-visible){outline:3px solid #fff;outline-offset:2px;border-radius:6px}
 #drive{display:flex;align-items:center;height:44px;font-size:15px}
 .ctl{display:flex;justify-content:center;align-items:center;gap:26px}.ctl button{width:48px;height:48px;display:grid;place-items:center}
 .ctl button:disabled{opacity:.4;cursor:default}.ctl .big{width:58px;height:58px;border-radius:50%;background:#fff;color:#35208a}.big svg{width:28px;height:28px}
 </style>
 <section id="dock" aria-label="Player"><div class="wrap">
 <div class="now"><p id="title"></p><div id="ver" role="group" aria-label="Version"></div></div>
-<div class="seek" id="bar"><span id="cur">0:00</span><input id="seek" type="range" min="0" max="1000" value="0" aria-label="Position"><span id="dur">0:00</span></div>
+<div class="seek" id="bar"><span id="cur">0:00</span><div id="wave"><canvas id="cv"></canvas><input id="seek" type="range" min="0" max="1000" value="0" aria-label="Position"></div><span id="dur">0:00</span></div>
 <div id="drive">No recording yet.</div>
 <div class="ctl"><button id="prev" aria-label="Previous song"></button><button id="play" class="big" aria-label="Play"></button><button id="next" aria-label="Next song"></button></div>
 </div><audio id="au" preload="metadata"></audio></section>
@@ -159,6 +160,32 @@ async function lyrics(s){
 /* ---- Player: streams from Drive; if that fails, fetches the whole file once and plays it. ---- */
 const media=id=>`https://www.googleapis.com/drive/v3/files/${id}?alt=media&key=${encodeURIComponent(apiKey)}`;
 const time=t=>isFinite(t)?Math.floor(t/60)+":"+String(Math.floor(t%60)).padStart(2,"0"):"0:00";
+/* ---- Waveform: worked out from the recording the first time it plays, then remembered on this device. ---- */
+let peaks=null,job=null;
+function draw(){
+  const c=$("cv"),w=c.clientWidth,h=c.clientHeight,r=devicePixelRatio||1;if(!w)return;
+  if(c.width!==Math.round(w*r)||c.height!==Math.round(h*r)){c.width=Math.round(w*r);c.height=Math.round(h*r)}
+  const g=c.getContext("2d"),n=Math.floor((w+2)/5),at=$("seek").value/1000*w;g.setTransform(r,0,0,r,0,0);g.clearRect(0,0,w,h);
+  for(let i=0;i<n;i++){
+    let v=0;if(peaks)for(let k=Math.floor(i/n*peaks.length);k<Math.max(Math.floor(i/n*peaks.length)+1,(i+1)/n*peaks.length);k++)v=Math.max(v,peaks[k]||0);
+    const b=Math.max(4,v/99*h),x=i*5,done=Math.max(0,Math.min(3,at-x));
+    g.fillStyle="#ffffff66";g.fillRect(x,(h-b)/2,3,b);if(done){g.fillStyle="#fff";g.fillRect(x,(h-b)/2,done,b)}}}
+const saved=id=>{try{const a=JSON.parse(localStorage.getItem("wave:"+id));return Array.isArray(a)?a:null}catch{return null}};
+async function wave(id,file){
+  if(!id||peaks||job?.id===id&&!file)return;
+  job?.stop.abort();const me=job={id,stop:new AbortController()};
+  try{
+    let b=file;if(!b){const r=await fetch(media(id),{signal:me.stop.signal});if(!r.ok)throw 0;b=await r.blob()}
+    // A low sample rate keeps memory use small on phones; some browsers only accept the usual one.
+    let a;for(const rate of[8000,44100])try{a=await new OfflineAudioContext(1,1,rate).decodeAudioData(await b.arrayBuffer());break}catch{}
+    if(!a)throw 0;
+    const d=a.getChannelData(0),N=200,q=d.length/N,out=[];
+    for(let i=0;i<N;i++){let t=0,e=Math.floor((i+1)*q),f=Math.floor(i*q);for(let k=f;k<e;k++)t+=d[k]*d[k];out.push(Math.sqrt(t/Math.max(1,e-f)))}
+    const top=Math.max(...out)||1,res=out.map(v=>Math.round(v/top*99));
+    try{localStorage.setItem("wave:"+id,JSON.stringify(res))}catch{}
+    if(cur?.[ver]===id){peaks=res;draw()}
+  }catch{}finally{if(job===me)job=null}}
+const waveSize=new ResizeObserver(draw);waveSize.observe($("wave"));
 function label(){
   $("title").textContent=cur.label;
   $("ver").innerHTML=["demo","latest"].filter(k=>cur[k]).map(k=>`<button data-ver="${k}" aria-pressed="${k===ver}">${k==="demo"?"Demo":"Latest"}</button>`).join("");
@@ -168,7 +195,7 @@ function load(s,v){
   au.pause();want=false;if(blob){URL.revokeObjectURL(blob);blob=""}
   if(id)au.src=media(id);else au.removeAttribute("src");
   $("bar").hidden=!id;$("drive").hidden=!!id;$("play").disabled=!id;
-  $("seek").value=0;$("cur").textContent=$("dur").textContent="0:00";label();paint();return!!id}
+  peaks=id?saved(id):null;job?.stop.abort();job=null;$("seek").value=0;$("cur").textContent=$("dur").textContent="0:00";label();paint();draw();return!!id}
 const start=()=>{want=true;return au.play().catch(e=>{if(e.name==="NotAllowedError")say("Ready. Tap play again.")})};
 const stop=()=>{want=false;au.pause()};
 const toggle=()=>au.paused?start():stop();
@@ -177,7 +204,7 @@ au.addEventListener("error",async()=>{
   if(blob){say("This phone or browser can't play that file.");return}
   say("Loading the recording…");
   try{const r=await fetch(media(id));if(!r.ok)throw r.status;const b=await r.blob();if(cur[ver]!==id)return;
-    blob=URL.createObjectURL(new Blob([b],{type:/^audio\//.test(b.type)&&b.type!=="audio/x-m4a"?b.type:"audio/mp4"}));au.src=blob;say("");if(want)start()}
+    blob=URL.createObjectURL(new Blob([b],{type:/^audio\//.test(b.type)&&b.type!=="audio/x-m4a"?b.type:"audio/mp4"}));au.src=blob;say("");wave(id,b);if(want)start()}
   catch(e){if(cur[ver]===id)say(typeof e==="number"?`Google Drive refused that recording (${e}). Check that the file is shared by link.`:"That recording could not be loaded. Check your connection.")}});
 function step(d){const l=shown().filter(s=>s.demo||s.latest);if(!l.length)return;const i=l.findIndex(s=>s.id===cur?.id);if(load(l[i<0?0:(i+d+l.length)%l.length]))start()}
 
@@ -188,11 +215,16 @@ document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)r
   else if(d.ver){const p=!au.paused;if(load(cur,d.ver)&&p)start()}
   else if(b.id==="play"){if(au.error&&cur)load(cur,ver);toggle()}else if(b.id==="prev")step(-1);else if(b.id==="next")step(1)});
 for(const x of["play","pause"])au.addEventListener(x,paint);
+au.addEventListener("playing",()=>{if(!blob)wave(cur?.[ver])});
 au.addEventListener("ended",()=>step(1));
 au.addEventListener("loadedmetadata",()=>$("dur").textContent=time(au.duration));
-au.addEventListener("timeupdate",()=>{if(!drag&&au.duration){$("seek").value=au.currentTime/au.duration*1000;$("cur").textContent=time(au.currentTime)}});
-$("seek").addEventListener("input",()=>{drag=true;if(au.duration)$("cur").textContent=time($("seek").value/1000*au.duration)});
+au.addEventListener("timeupdate",()=>{if(!drag&&au.duration){$("seek").value=au.currentTime/au.duration*1000;$("cur").textContent=time(au.currentTime);draw()}});
+$("seek").addEventListener("input",()=>{drag=true;if(au.duration)$("cur").textContent=time($("seek").value/1000*au.duration);draw()});
 $("seek").addEventListener("change",()=>{if(au.duration)au.currentTime=$("seek").value/1000*au.duration;drag=false});
+{const w=$("wave"),k=$("seek"),fire=t=>k.dispatchEvent(new Event(t)),to=e=>{const r=w.getBoundingClientRect();k.value=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width))*1000;fire("input")};
+w.addEventListener("pointerdown",e=>{if(e.button||!au.duration)return;w.setPointerCapture(e.pointerId);to(e)});
+w.addEventListener("pointermove",e=>{if(drag&&w.hasPointerCapture(e.pointerId))to(e)});
+w.addEventListener("pointerup",()=>{if(drag)fire("change")});w.addEventListener("pointercancel",()=>{drag=false})}
 if("mediaSession" in navigator)for(const[k,f]of[["play",start],["pause",stop],["previoustrack",()=>step(-1)],["nexttrack",()=>step(1)]])try{navigator.mediaSession.setActionHandler(k,f)}catch{}
 
 $("play").disabled=true;$("bar").hidden=true;paint();
