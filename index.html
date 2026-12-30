@@ -184,7 +184,7 @@ async function lyrics(s){
 /* ---- Player: a song is fetched when it is first played and kept in memory only while the page is open. ---- */
 // File names arrive with the recordings and are remembered on this device, so they show at once the next time.
 let names={};try{names=JSON.parse(localStorage.getItem("names"))||{}}catch{}
-const KEEP=3,kept=new Map(); // Drive id -> Blob, the last few songs, so switching back and forth is instant
+const KEEP=matchMedia("(pointer:fine)").matches?3:2,kept=new Map(); // Drive id -> Blob, the last few songs, so switching back and forth is instant
 let job=null,ready="",objUrl="";
 // A moment of silence, played on tap: phones only allow later playback on a player that a tap has started.
 const HUSH=URL.createObjectURL(new Blob([(()=>{const n=88200,b=new DataView(new ArrayBuffer(44+n)),w=(o,t)=>[...t].forEach((c,i)=>b.setUint8(o+i,c.charCodeAt(0)));
@@ -197,15 +197,47 @@ const chromium=!!navigator.userAgentData?.brands?.some(b=>b.brand==="Chromium"),
 const decoder=()=>mpg||=new Promise((ok,no)=>{const e=document.createElement("script");e.src=MPG;e.crossOrigin="anonymous";e.integrity="sha384-WdNPP4A9NIVkbMkDhCK5A8rzWIc3zL6M3V0bRl6JXHmvmf/ef+j0bpv2+1E3PniN";
   e.onload=()=>ok(window["mpg123-decoder"].MPEGDecoderWebWorker);e.onerror=()=>{mpg=null;e.remove();no(Error())};document.head.append(e)});
 const isMp3=f=>f.type==="audio/mpeg"||f.bytes[0]===0x49&&f.bytes[1]===0x44&&f.bytes[2]===0x33;
-async function toWav(bytes){
-  const d=new(await decoder());
-  try{
-    await d.ready;const{channelData:c,samplesDecoded:n,sampleRate}=await d.decode(bytes.slice());if(!n)throw Error();
-    const k=c.length,v=new DataView(new ArrayBuffer(44)),w=(o,t)=>[...t].forEach((x,i)=>v.setUint8(o+i,x.charCodeAt(0))),pcm=new Int16Array(n*k);
-    for(let q=0;q<k;q++){const a=c[q];for(let i=0,o=q;i<n;i++,o+=k){const x=a[i];pcm[o]=x>=1?32767:x<=-1?-32768:Math.round(x*32767)}}
-    w(0,"RIFF");v.setUint32(4,36+n*k*2,true);w(8,"WAVEfmt ");v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,k,true);v.setUint32(24,sampleRate,true);v.setUint32(28,sampleRate*k*2,true);v.setUint16(32,k*2,true);v.setUint16(34,16,true);w(36,"data");v.setUint32(40,n*k*2,true);
-    return new Blob([v,pcm],{type:"audio/wav"})
-  }finally{d.free()}}
+async function unpack(f){
+  if(chromium&&isMp3(f))try{
+    const d=new(await decoder());
+    try{await d.ready;const r=await d.decode(f.bytes.slice());if(r.samplesDecoded)return{rate:r.sampleRate,ch:r.channelData.slice(0,2).map(c=>c.slice(0,r.samplesDecoded))}}finally{d.free()}}catch{}
+  const a=await new OfflineAudioContext(2,1,44100).decodeAudioData(f.bytes.slice().buffer);
+  return{rate:44100,ch:Array.from({length:Math.min(2,a.numberOfChannels)},(_,i)=>a.getChannelData(i).slice())}}
+
+/* ---- Same volume for every song. Runs in a worker: measures loudness as streaming services do (ITU BS.1770, with gating), moves
+   the song to TARGET, and lets a limiter catch only the peaks that would clip. The song's own dynamics stay. ---- */
+function leveller(){
+  const TARGET=-16,CEIL=.89,MAXUP=18,MAXDOWN=-12;
+  onmessage=({data:{ch,rate}})=>{
+    const n=ch[0].length,k=ch.length,win=Math.round(rate*.4),hop=win*2,e=[];
+    const co=(f0,Q,G)=>{const K=Math.tan(Math.PI*f0/rate);if(G===undefined){const a=1+K/Q+K*K;return[1,-2,1,2*(K*K-1)/a,(1-K/Q+K*K)/a]}
+      const V=10**(G/20),B=V**.4996667741545416,a=1+K/Q+K*K;return[(V+B*K/Q+K*K)/a,2*(K*K-V)/a,(V-B*K/Q+K*K)/a,2*(K*K-1)/a,(1-K/Q+K*K)/a]};
+    const A=co(1681.974450955533,.7071752369554196,3.999843853973347),H=co(38.13547087602444,.5003270373238773),pre=Math.round(rate*.05);
+    for(let s=pre;s+win<=n;s+=hop){let sum=0;
+      for(const c of ch){let a1=0,a2=0,b1=0,b2=0,t=0;
+        for(let i=s-pre;i<s+win;i++){const x=c[i],y=A[0]*x+a1;a1=A[1]*x-A[3]*y+a2;a2=A[2]*x-A[4]*y;const z=H[0]*y+b1;b1=H[1]*y-H[3]*z+b2;b2=H[2]*y-H[4]*z;if(i>=s)t+=z*z}
+        sum+=t/win}
+      e.push(k===1?sum*2:sum)}
+    const lu=v=>-.691+10*Math.log10(v),mean=a=>a.reduce((p,q)=>p+q,0)/a.length;
+    let g=e.filter(v=>v>0&&lu(v)>-70);const gate=g.length?lu(mean(g))-10:0;g=g.filter(v=>lu(v)>gate);
+    const loud=g.length?lu(mean(g)):TARGET,up=Math.max(MAXDOWN,Math.min(MAXUP,TARGET-loud)),G=10**(up/20);
+    // Limiter: gain per 3 ms block, starting to fall about 6 ms before a peak and recovering over about 0.15 s.
+    const B=Math.round(rate*.003),m=Math.ceil(n/B),r=new Float32Array(m+1).fill(1);
+    for(let b=0;b<m;b++){let q=0;for(const c of ch)for(let i=b*B,z=Math.min(n,i+B);i<z;i++){const v=Math.abs(c[i]);if(v>q)q=v}if(q*G>CEIL)r[b]=CEIL/(q*G)}
+    for(let b=1;b<m;b++)r[b]=Math.min(r[b],r[b-1]+(1-r[b-1])*.02+.0005);
+    for(let b=m-2;b>=0;b--)r[b]=Math.min(r[b],r[b+1]+.25);
+    const pcm=new Int16Array(n*k),N=200,peaks=new Float64Array(N);let least=1;
+    for(let b=0;b<m;b++){const from=Math.min(r[b],b?r[b-1]:r[b]),to=Math.min(r[b],r[b+1]);if(r[b]<least)least=r[b];
+      for(let i=b*B,z=Math.min(n,i+B),d=(to-from)/B,v=from;i<z;i++,v+=d){const p=Math.min(N-1,Math.floor(i/n*N));
+        for(let c=0;c<k;c++){const x=ch[c][i]*G*v;pcm[i*k+c]=x>=1?32767:x<=-1?-32768:Math.round(x*32767);if(!c)peaks[p]+=x*x}}}
+    const top=Math.max(...peaks)||1,h=new DataView(new ArrayBuffer(44)),w=(o,t)=>[...t].forEach((x,i)=>h.setUint8(o+i,x.charCodeAt(0)));
+    w(0,"RIFF");h.setUint32(4,36+n*k*2,true);w(8,"WAVEfmt ");h.setUint32(16,16,true);h.setUint16(20,1,true);h.setUint16(22,k,true);h.setUint32(24,rate,true);h.setUint32(28,rate*k*2,true);h.setUint16(32,k*2,true);h.setUint16(34,16,true);w(36,"data");h.setUint32(40,n*k*2,true);
+    postMessage({blob:new Blob([h,pcm],{type:"audio/wav"}),peaks:[...peaks].map(v=>Math.round(Math.sqrt(v/top)*99)),loud,up,limited:20*Math.log10(least)})}}
+async function level(f){
+  const{rate,ch}=await unpack(f);if(!ch[0]?.length||ch[0].length/rate>900)throw Error(); // over 15 minutes: played as it is
+  const url=URL.createObjectURL(new Blob(["("+leveller+")()"],{type:"text/javascript"})),w=new Worker(url);
+  try{return await new Promise((ok,no)=>{w.onmessage=e=>ok(e.data);w.onerror=no;w.postMessage({ch,rate},ch.map(c=>c.buffer))})}
+  finally{w.terminate();URL.revokeObjectURL(url)}}
 /* ---- The small bars next to the playing song follow its loudness. Slower when the phone asks for reduced motion. ---- */
 const calm=matchMedia("(prefers-reduced-motion:reduce)");let beat=0,skip=0;
 function bounce(){
@@ -256,7 +288,9 @@ async function start(){
   let b=kept.get(id);
   if(!b){
     const me=job=new AbortController();au.loop=true;au.src=HUSH;au.play().catch(()=>{});$("cur").textContent="Loading";paint();
-    try{const f=await getFile(id,me.signal);if(f.name&&names[id]!==f.name){names[id]=f.name;try{localStorage.setItem("names",JSON.stringify(names))}catch{}}if(chromium&&isMp3(f))b=await toWav(f.bytes).catch(()=>null);if(!b)b=new Blob([f.bytes],{type:/^audio\//.test(f.type)&&!/m4a/.test(f.type)?f.type:"audio/mp4"})}
+    try{const f=await getFile(id,me.signal);if(f.name&&names[id]!==f.name){names[id]=f.name;try{localStorage.setItem("names",JSON.stringify(names))}catch{}}const l=await level(f).catch(()=>null);
+      if(l){b=l.blob;try{localStorage.setItem("wave:"+id,JSON.stringify(l.peaks))}catch{}if(job===me){peaks=l.peaks;draw()}}
+      else b=new Blob([f.bytes],{type:/^audio\//.test(f.type)&&!/m4a/.test(f.type)?f.type:"audio/mp4"})}
     catch(e){if(job!==me)return;stop();say(e instanceof TypeError||e instanceof SyntaxError?"That recording could not be loaded. Check your connection and try again.":e.message);return}
     // Work out the waveform before the song starts: doing it during playback can make the sound stutter.
     if(job===me&&!peaks)await Promise.race([wave(id,b),new Promise(r=>setTimeout(r,3000))]);
