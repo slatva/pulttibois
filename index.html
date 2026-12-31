@@ -23,9 +23,9 @@ svg{width:24px;height:24px;fill:currentColor;display:block;flex:none}svg.st{fill
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body>
 <style>
-header{background:var(--head);color:var(--on-head)}header .wrap{display:grid;grid-template-columns:minmax(0,1fr) 44px;align-items:center}
-h1{grid-area:1/1;margin:0;font-size:15px;line-height:1.3;font-weight:900;letter-spacing:.09em;text-transform:uppercase}
-#sheet{grid-area:1/2;width:44px;height:44px;margin-right:-10px;border-radius:999px;display:grid;place-items:center}#sheet svg{width:20px;height:20px}
+header{background:var(--head);color:var(--on-head)}header .wrap{display:grid;grid-template-columns:auto minmax(0,1fr) 44px 44px;align-items:center}
+h1{grid-area:1/2;margin:0;font-size:15px;line-height:1.3;font-weight:900;letter-spacing:.09em;text-transform:uppercase}
+#sheet,#set,#back{grid-area:1/4;width:44px;height:44px;margin-right:-10px;border-radius:999px;display:grid;place-items:center}#set{grid-area:1/3;margin-right:-6px}#back{grid-area:1/1;margin:0 4px 0 -12px;display:none}:is(#sheet,#set,#back) svg{width:20px;height:20px}
 /* The filter bar is as wide as the cards: white, with thin lines and a small square of each status colour. */
 #filters{grid-column:1/-1;display:flex;margin:0 -16px;background:var(--surface-container);color:var(--text-primary);border-top:1px solid var(--stroke)}
 #filters button{flex:1;min-height:44px;display:flex;align-items:center;justify-content:center;gap:8px}
@@ -35,7 +35,7 @@ h1{grid-area:1/1;margin:0;font-size:15px;line-height:1.3;font-weight:900;letter-
 #filters button:focus-visible{outline-offset:-4px}
 #msg{grid-column:1/-1;margin:10px 0;font-size:16px;line-height:1.4}
 </style>
-<header><div class="wrap pad"><a id="sheet" target="_blank" rel="noopener" aria-label="Open the Google Sheet"><svg class="st" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg></a><h1>Pulttibois biisit</h1><div id="filters" role="group" aria-label="Filter by status"></div><p id="msg" role="status" hidden></p></div></header>
+<header><div class="wrap pad"><a id="back" href="#" aria-label="Back to songs"><svg class="st" viewBox="0 0 24 24" aria-hidden="true"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg></a><a id="set" href="#settings" aria-label="Settings"><svg class="st" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></a><a id="sheet" target="_blank" rel="noopener" aria-label="Open the Google Sheet"><svg class="st" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg></a><h1>Pulttibois biisit</h1><div id="filters" role="group" aria-label="Filter by status"></div><p id="msg" role="status" hidden></p></div></header>
 <style>
 #list{list-style:none;margin-block:16px 0;padding:0;display:grid;gap:8px}
 #list li{background:var(--surface-container)}
@@ -60,7 +60,15 @@ h1{grid-area:1/1;margin:0;font-size:15px;line-height:1.3;font-weight:900;letter-
 .pdf{display:inline-flex;align-items:center;gap:8px;min-height:44px;margin-top:8px;text-underline-offset:3px}.pdf svg{width:20px;height:20px}
 #none{padding-block:24px}
 </style>
-<main><ul id="list" class="wrap"></ul><p id="none" class="wrap pad" hidden>No songs with this status.</p></main>
+<style>
+/* Settings: takes the place of the filters and the list; the player stays, so a change can be heard at once. */
+#settings{display:none}.settings #settings,.settings #back{display:grid}.settings :is(#songs,#filters,#set,#sheet){display:none}
+#settings{margin-top:16px;padding-block:16px 20px;background:var(--surface-container);gap:12px}
+#settings h2{margin:0;font-size:18px;line-height:1.5;font-weight:600}#settings p{margin:0;font-size:16px;line-height:1.4;color:var(--text-secondary)}#settings p+p{color:var(--text-primary)}#settings p:empty{display:none}
+#lev{display:flex;padding:2px;background:var(--surface);border-radius:4px}#lev button{flex:1;min-height:44px;border-radius:4px}#lev [aria-pressed=true]{background:var(--button-primary);color:var(--button-on-primary);font-weight:600}
+</style>
+<section id="settings" class="wrap pad" aria-label="Settings"><h2 id="levh">Volume levelling</h2><div id="lev" role="group" aria-labelledby="levh" aria-describedby="levd"><button data-lev="off">Off</button><button data-lev="subtle">Subtle</button><button data-lev="full">Full</button></div><p id="levd"></p><p id="levn" role="status"></p></section>
+<main id="songs"><ul id="list" class="wrap"></ul><p id="none" class="wrap pad" hidden>No songs with this status.</p></main>
 <style>
 #dock{position:fixed;inset:auto 0 0;background:var(--head);color:var(--on-head);border-top:1px solid var(--stroke);padding:12px 0 calc(12px + env(safe-area-inset-bottom,0px))}
 .now{display:flex;align-items:center;gap:12px;min-height:48px}.who{flex:1}.who small{display:block;font-size:14px;line-height:1.3;color:var(--on-head);opacity:.7;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.who small:empty{display:none}.now p{margin:0;font-size:24px;font-weight:700;line-height:1.2;letter-spacing:-.03em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -81,7 +89,7 @@ h1{grid-area:1/1;margin:0;font-size:15px;line-height:1.3;font-weight:900;letter-
 <style>
 /* Phones: the same layout, slimmer, so more songs fit. Kept last so it overrides the sizes above. */
 @media(max-width:600px){
-#list{margin-top:8px;gap:6px}.go{width:56px}.name{min-height:60px;padding:7px 0 7px 14px}.name b{font-size:21px}.name small{margin-top:1px;font-size:15px;line-height:1.3}.open{width:50px}.more{padding-left:70px;padding-top:6px}.vers{flex-direction:column;margin-bottom:4px}.vers a+a::before{content:none}
+#settings{margin-top:8px}#list{margin-top:8px;gap:6px}.go{width:56px}.name{min-height:60px;padding:7px 0 7px 14px}.name b{font-size:21px}.name small{margin-top:1px;font-size:15px;line-height:1.3}.open{width:50px}.more{padding-left:70px;padding-top:6px}.vers{flex-direction:column;margin-bottom:4px}.vers a+a::before{content:none}
 #dock{padding:8px 0 calc(8px + env(safe-area-inset-bottom,0px))}.now{min-height:44px}.now p{font-size:21px;line-height:1.15}#ver button{min-height:40px}.seek{margin:4px 0 0;height:40px}#wave{height:36px}.ctl button{height:44px}.ctl .big{width:48px;height:48px}body{padding-bottom:calc(172px + env(safe-area-inset-bottom,0px))}
 }
 </style>
@@ -186,6 +194,8 @@ async function lyrics(s){
 /* ---- Player: a song is fetched when it is first played and kept in memory only while the page is open. ---- */
 // File names arrive with the recordings and are remembered on this device, so they show at once the next time.
 let names={};try{names=JSON.parse(localStorage.getItem("names"))||{}}catch{}
+let mode="subtle";try{const m=localStorage.getItem("level");if(["off","subtle","full"].includes(m))mode=m}catch{}
+const raw=new Map(),hold=(m,k,v)=>{m.delete(k);m.set(k,v);while(m.size>KEEP)m.delete(m.keys().next().value)}; // raw: the files as they came, to level them again
 const KEEP=matchMedia("(pointer:fine)").matches?3:2,kept=new Map(); // Drive id -> Blob, the last few songs, so switching back and forth is instant
 let job=null,ready="",objUrl="";
 // A moment of silence, played on tap: phones only allow later playback on a player that a tap has started.
@@ -206,11 +216,13 @@ async function unpack(f){
   const a=await new OfflineAudioContext(2,1,44100).decodeAudioData(f.bytes.slice().buffer);
   return{rate:44100,ch:Array.from({length:Math.min(2,a.numberOfChannels)},(_,i)=>a.getChannelData(i).slice())}}
 
-/* ---- Same volume for every song. Runs in a worker: measures loudness as streaming services do (ITU BS.1770, with gating), moves
-   the song to TARGET, and lets a limiter catch only the peaks that would clip. The song's own dynamics stay. ---- */
+/* ---- Volume levelling, chosen in Settings. Runs in a worker; loudness is measured as streaming services do (ITU BS.1770, gated).
+   off:    the recording as it is.
+   subtle: the whole song is moved to -16 LUFS and a limiter catches only peaks that would clip. Its dynamics stay.
+   full:   also compressed 4:1, brought up to about -9 LUFS, and the highest peaks are rounded off (slight distortion). ---- */
 function leveller(){
-  const TARGET=-16,CEIL=.89,MAXUP=18,MAXDOWN=-12;
-  onmessage=({data:{ch,rate}})=>{
+  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lin=d=>10**(d/20);
+  const measure=(ch,rate)=>{
     const n=ch[0].length,k=ch.length,win=Math.round(rate*.4),hop=win*2,e=[];
     const co=(f0,Q,G)=>{const K=Math.tan(Math.PI*f0/rate);if(G===undefined){const a=1+K/Q+K*K;return[1,-2,1,2*(K*K-1)/a,(1-K/Q+K*K)/a]}
       const V=10**(G/20),B=V**.4996667741545416,a=1+K/Q+K*K;return[(V+B*K/Q+K*K)/a,2*(K*K-V)/a,(V-B*K/Q+K*K)/a,2*(K*K-1)/a,(1-K/Q+K*K)/a]};
@@ -222,23 +234,37 @@ function leveller(){
       e.push(k===1?sum*2:sum)}
     const lu=v=>-.691+10*Math.log10(v),mean=a=>a.reduce((p,q)=>p+q,0)/a.length;
     let g=e.filter(v=>v>0&&lu(v)>-70);const gate=g.length?lu(mean(g))-10:0;g=g.filter(v=>lu(v)>gate);
-    const loud=g.length?lu(mean(g)):TARGET,up=Math.max(MAXDOWN,Math.min(MAXUP,TARGET-loud)),G=10**(up/20);
+    return g.length?lu(mean(g)):null};
+  onmessage=({data:{ch,rate,mode}})=>{
+    const n=ch[0].length,k=ch.length,B=Math.round(rate*.003),m=Math.ceil(n/B),N=200,peaks=new Float64Array(N);
+    for(let i=0;i<n;i++)peaks[Math.min(N-1,Math.floor(i/n*N))]+=ch[0][i]*ch[0][i];
+    let G=1,CEIL=Infinity,shape=x=>x;
+    if(mode!=="off"){G=lin(clamp(-16-(measure(ch,rate)??-16),-12,18));CEIL=.89}
+    if(mode==="full"){
+      let env=-90;const g=new Float32Array(m+1);
+      for(let b=0;b<m;b++){let q=0;for(const c of ch){let t=0;for(let i=b*B,z=Math.min(n,i+B);i<z;i++)t+=c[i]*c[i];q=Math.max(q,t/B)}
+        const v=10*Math.log10(q*G*G+1e-9);env+=(v-env)*(v>env?.31:.02);const o=env+26;g[b]=lin(-.75*(o>4?o:o>-4?(o+4)**2/16:0))}
+      g[m]=g[m-1];
+      for(let b=0;b<m;b++){const from=b?Math.min(g[b-1],g[b]):g[b],to=Math.min(g[b],g[b+1]);
+        for(const c of ch)for(let i=b*B,z=Math.min(n,i+B),d=(to-from)/B,v=from;i<z;i++,v+=d)c[i]*=G*v}
+      G=lin(clamp(-9-(measure(ch,rate)??-9),-6,20));CEIL=1.35;
+      shape=x=>{const a=Math.abs(x);return a<=.6?x:Math.sign(x)*(.6+.35*Math.tanh((a-.6)/.35))}}
     // Limiter: gain per 3 ms block, starting to fall about 6 ms before a peak and recovering over about 0.15 s.
-    const B=Math.round(rate*.003),m=Math.ceil(n/B),r=new Float32Array(m+1).fill(1);
+    const r=new Float32Array(m+1).fill(1);
     for(let b=0;b<m;b++){let q=0;for(const c of ch)for(let i=b*B,z=Math.min(n,i+B);i<z;i++){const v=Math.abs(c[i]);if(v>q)q=v}if(q*G>CEIL)r[b]=CEIL/(q*G)}
     for(let b=1;b<m;b++)r[b]=Math.min(r[b],r[b-1]+(1-r[b-1])*.02+.0005);
     for(let b=m-2;b>=0;b--)r[b]=Math.min(r[b],r[b+1]+.25);
-    const pcm=new Int16Array(n*k),N=200,peaks=new Float64Array(N);let least=1;
-    for(let b=0;b<m;b++){const from=Math.min(r[b],b?r[b-1]:r[b]),to=Math.min(r[b],r[b+1]);if(r[b]<least)least=r[b];
-      for(let i=b*B,z=Math.min(n,i+B),d=(to-from)/B,v=from;i<z;i++,v+=d){const p=Math.min(N-1,Math.floor(i/n*N));
-        for(let c=0;c<k;c++){const x=ch[c][i]*G*v;pcm[i*k+c]=x>=1?32767:x<=-1?-32768:Math.round(x*32767);if(!c)peaks[p]+=x*x}}}
+    const pcm=new Int16Array(n*k);
+    for(let b=0;b<m;b++){const from=Math.min(r[b],b?r[b-1]:r[b]),to=Math.min(r[b],r[b+1]);
+      for(let i=b*B,z=Math.min(n,i+B),d=(to-from)/B,v=from;i<z;i++,v+=d)
+        for(let c=0;c<k;c++){const x=shape(ch[c][i]*G*v);pcm[i*k+c]=x>=1?32767:x<=-1?-32768:Math.round(x*32767)}}
     const top=Math.max(...peaks)||1,h=new DataView(new ArrayBuffer(44)),w=(o,t)=>[...t].forEach((x,i)=>h.setUint8(o+i,x.charCodeAt(0)));
     w(0,"RIFF");h.setUint32(4,36+n*k*2,true);w(8,"WAVEfmt ");h.setUint32(16,16,true);h.setUint16(20,1,true);h.setUint16(22,k,true);h.setUint32(24,rate,true);h.setUint32(28,rate*k*2,true);h.setUint16(32,k*2,true);h.setUint16(34,16,true);w(36,"data");h.setUint32(40,n*k*2,true);
-    postMessage({blob:new Blob([h,pcm],{type:"audio/wav"}),peaks:[...peaks].map(v=>Math.round(Math.sqrt(v/top)*99)),loud,up,limited:20*Math.log10(least)})}}
+    postMessage({blob:new Blob([h,pcm],{type:"audio/wav"}),peaks:[...peaks].map(v=>Math.round(Math.sqrt(v/top)*99))})}}
 async function level(f){
   const{rate,ch}=await unpack(f);if(!ch[0]?.length||ch[0].length/rate>900)throw Error(); // over 15 minutes: played as it is
   const url=URL.createObjectURL(new Blob(["("+leveller+")()"],{type:"text/javascript"})),w=new Worker(url);
-  try{return await new Promise((ok,no)=>{w.onmessage=e=>ok(e.data);w.onerror=no;w.postMessage({ch,rate},ch.map(c=>c.buffer))})}
+  try{return await new Promise((ok,no)=>{w.onmessage=e=>ok(e.data);w.onerror=no;w.postMessage({ch,rate,mode},ch.map(c=>c.buffer))})}
   finally{w.terminate();URL.revokeObjectURL(url)}}
 /* ---- The small bars next to the playing song follow its loudness. Slower when the phone asks for reduced motion. ---- */
 const calm=matchMedia("(prefers-reduced-motion:reduce)");let beat=0,skip=0;
@@ -290,7 +316,7 @@ async function start(){
   let b=kept.get(id);
   if(!b){
     const me=job=new AbortController();au.loop=true;au.src=HUSH;au.play().catch(()=>{});$("cur").textContent="Loading";paint();
-    try{const f=await getFile(id,me.signal);if(f.name&&names[id]!==f.name){names[id]=f.name;try{localStorage.setItem("names",JSON.stringify(names))}catch{}}const l=await level(f).catch(()=>null);
+    try{const f=raw.get(id)||await getFile(id,me.signal);hold(raw,id,f);if(f.name&&names[id]!==f.name){names[id]=f.name;try{localStorage.setItem("names",JSON.stringify(names))}catch{}}const l=await level(f).catch(()=>null);
       if(l){b=l.blob;try{localStorage.setItem("wave:"+id,JSON.stringify(l.peaks))}catch{}if(job===me){peaks=l.peaks;draw()}}
       else b=new Blob([f.bytes],{type:/^audio\//.test(f.type)&&!/m4a/.test(f.type)?f.type:"audio/mp4"})}
     catch(e){if(job!==me)return;stop();say(e instanceof TypeError||e instanceof SyntaxError?"That recording could not be loaded. Check your connection and try again.":e.message);return}
@@ -298,14 +324,38 @@ async function start(){
     if(job===me&&!peaks)await Promise.race([wave(id,b),new Promise(r=>setTimeout(r,3000))]);
     if(job!==me)return;job=null}
   else wave(id,b);
-  kept.delete(id);kept.set(id,b);while(kept.size>KEEP)kept.delete(kept.keys().next().value);
+  hold(kept,id,b);
   if(objUrl)URL.revokeObjectURL(objUrl);objUrl=URL.createObjectURL(b);
   label();ready=id;au.loop=false;au.src=objUrl;$("cur").textContent="0:00";paint();await go()}
 const toggle=()=>playing()?stop():start();
+
+/* ---- Settings ---- */
+const ABOUT={off:"Songs play just as they were recorded.",subtle:"Every song plays at about the same volume. Its own quiet and loud parts stay.",full:"Quiet parts come up close to the loud ones and everything plays louder. May distort slightly."};
+let turn=0;
+function levels(){for(const b of $("lev").children)b.setAttribute("aria-pressed",b.dataset.lev===mode);$("levd").textContent=ABOUT[mode]+" Saved on this device."}
+// The song in the player keeps going while its new version is prepared, then continues from the same spot.
+async function setLevel(m){
+  if(m===mode)return;mode=m;try{localStorage.setItem("level",m)}catch{}levels();kept.clear();const me=++turn,id=ready;$("levn").textContent="";
+  if(job){stop();start();return}
+  if(!id)return;
+  $("levn").textContent="Applying to this song…";
+  try{const f=raw.get(id)||await getFile(id);hold(raw,id,f);const l=await level(f);if(me!==turn||ready!==id||job)return;
+    const on=!au.paused,at=au.currentTime,old=objUrl;hold(kept,id,l.blob);objUrl=URL.createObjectURL(l.blob);
+    await new Promise((ok,no)=>{au.addEventListener("loadedmetadata",ok,{once:true});au.addEventListener("error",no,{once:true});au.src=objUrl;au.load()});
+    au.currentTime=at;URL.revokeObjectURL(old);if(on)await go();if(me===turn)$("levn").textContent=""}
+  catch{if(me===turn)$("levn").textContent="The change will be heard from the next song."}
+  finally{if(me===turn&&ready!==id)$("levn").textContent=""}}
+let from=0,came=false;
+function view(){const on=location.hash==="#settings",was=document.body.classList.contains("settings");if(on===was)return;if(on)from=scrollY;
+  document.body.classList.toggle("settings",on);document.querySelector("h1").textContent=on?"Settings":"Pulttibois biisit";scrollTo(0,on?0:from)}
+$("set").addEventListener("click",()=>{came=true});
+$("back").addEventListener("click",e=>{e.preventDefault();if(came){came=false;history.back()}else{history.replaceState(null,"",location.pathname+location.search);view()}});
+addEventListener("hashchange",view);levels();view();
 function step(d){const l=shown().filter(s=>s.demo||s.latest);if(!l.length)return;const i=l.findIndex(s=>s.id===cur?.id);if(load(l[i<0?0:(i+d+l.length)%l.length]))start()}
 
 document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;
-  if(d.go){const s=songs.find(x=>x.id===d.go);if(s.id===cur?.id&&(!d.v||d.v===ver))toggle();else if(load(s,d.v))start()}
+  if(d.lev)setLevel(d.lev);
+  else if(d.go){const s=songs.find(x=>x.id===d.go);if(s.id===cur?.id&&(!d.v||d.v===ver))toggle();else if(load(s,d.v))start()}
   else if(d.open){const y=b.getBoundingClientRect().top;
     for(const id of[...openIds])if(id!==d.open){openIds.delete(id);const o=$(id);if(o){o.querySelector(".more").hidden=true;o.querySelector(".open").setAttribute("aria-expanded",false)}}
     const m=$(d.open).querySelector(".more");m.hidden=!m.hidden;b.setAttribute("aria-expanded",!m.hidden);openIds[m.hidden?"delete":"add"](d.open);scrollBy(0,b.getBoundingClientRect().top-y);if(!m.hidden)lyrics(songs.find(s=>s.id===d.open))}
